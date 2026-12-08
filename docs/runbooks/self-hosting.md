@@ -79,11 +79,22 @@ Railway runs `/usr/local/bin/control predeploy` before each deploy and
 followed by `check`, both described below, and Railway treats a failure of
 either as a failed deploy: the release that is running keeps serving. Anywhere
 else, run the same two commands in that order with the same variables.
-`migrate` needs only `DATABASE_URL`, applies what is pending in one
-transaction, and does nothing on a current database. `predeploy` skips the
+`migrate` needs only `DATABASE_URL`, applies the pending goose migrations the
+binary embeds, each in its own transaction, and does nothing on a current
+database. It prints one line for each migration it applied. `predeploy` skips the
 check when `SHUTTER_ENCRYPTION_KEY` is unset, because that release does not
 read the registry. To deploy past a failed check on purpose, set the pre-deploy
-command to `control migrate` for that deploy. The service
+command to `control migrate` for that deploy.
+
+A database the Node Control's Drizzle migrations built is adopted by the first
+`migrate` that finds it. When `drizzle.__drizzle_migrations` holds exactly the
+six migrations the baseline replaces, `migrate` records the baseline as applied
+and drops the `drizzle` schema in one transaction, and prints that it did. It
+refuses any other Drizzle record, leaving the schema and that record as they
+were. If the record is empty because a first migration never completed, run
+`DROP SCHEMA drizzle CASCADE` and migrate again.
+
+The service
 answers `/healthz` as soon as it listens; a feature whose variables are missing
 answers 401 or 503 on its own routes, and one `control.service.features` event
 at startup names each disabled feature and the variables that would enable it.
@@ -186,13 +197,14 @@ together, in the same order they were deployed, because an old Worker sends a
 query the new Control rejects and vice versa. Do not weaken capability checks.
 Do not delete Postgres data or R2 objects while they are needed for diagnosis.
 
-The Node Control (`apps/control`) can take over from the Go one without a data
-step: both read and write the same tables, seal with the same envelope, and
-record migrations in Drizzle's table. Rolling back to it is a change to the
-Control service in `.railway/railway.ts` alone: the Railpack builder with
-`pnpm --filter @shutter/control... build`, `node apps/control/dist/index.js` as
-the start command, `node apps/control/dist/migrate.js` as the pre-deploy
-command, the workspace watch patterns, and `NODE_ENV` and `RAILPACK_PRUNE_DEPS`
-back among its variables. Plan, read the plan, and apply. The two carry the
-same migrations, which a configuration test enforces, so neither is ever ahead
-of the other's schema.
+Control rolls back to an earlier Go release only as far as the schema allows.
+There are no down migrations, and an older release starts against a newer
+schema without complaint, so roll back only across migrations the older
+release can run with. Otherwise fix a bad release with a new one. The last
+release from before goose cannot be redeployed at all: its migration step
+fails and the running release keeps serving.
+
+The Node Control (`apps/control`) is not a rollback path. The Go Control owns
+the schema and records its migrations with goose
+([ADR 0037](../adr/0037-own-the-schema-in-go-with-goose.md)), which the Node
+service's Drizzle migrator does not read.

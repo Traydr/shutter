@@ -183,9 +183,8 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
 
   // Control is Go (docs/adr/0036), built from its own Dockerfile in the module
   // it shares with the Executors. The binary is PID 1 and receives Railway's
-  // SIGTERM itself. The same binary migrates before each deploy; it records
-  // migrations in the table Drizzle's migrator uses, so the Node Control this
-  // service ran before can take the database back without a schema step.
+  // SIGTERM itself. The same binary migrates before each deploy with the goose
+  // migrations it embeds (docs/adr/0037).
   const Control = service("Shutter-Control", {
     source: repository,
     build: {

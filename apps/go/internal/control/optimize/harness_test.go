@@ -178,7 +178,7 @@ func newStore(t *testing.T) *store {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if err := database.MigrateURL(ctx, target); err != nil {
+	if _, err := database.MigrateURL(ctx, target); err != nil {
 		t.Fatalf("migrate the test database: %v", err)
 	}
 	config, err := pgxpool.ParseConfig(target)

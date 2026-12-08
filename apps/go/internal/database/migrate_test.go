@@ -2,6 +2,7 @@ package database_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -10,14 +11,23 @@ import (
 	"shutter/internal/database/dbtest"
 )
 
-func TestMigrateRecordsEveryMigrationOnceLikeDrizzle(t *testing.T) {
+func TestMigrateBuildsTheSchemaOnceAndRecordsItWithGoose(t *testing.T) {
 	target := dbtest.NewURL(t)
 	ctx := context.Background()
 
-	for range 2 {
-		if err := database.MigrateURL(ctx, target); err != nil {
-			t.Fatalf("migrate: %v", err)
-		}
+	first, err := database.MigrateURL(ctx, target)
+	if err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if !slices.Equal(first, []string{"applied 00001_baseline.sql"}) {
+		t.Fatalf("the first run reported %q", first)
+	}
+	second, err := database.MigrateURL(ctx, target)
+	if err != nil {
+		t.Fatalf("migrate again: %v", err)
+	}
+	if len(second) != 0 {
+		t.Fatalf("the second run reported %q", second)
 	}
 
 	connection, err := pgx.Connect(ctx, target)
@@ -26,25 +36,28 @@ func TestMigrateRecordsEveryMigrationOnceLikeDrizzle(t *testing.T) {
 	}
 	defer func() { _ = connection.Close(ctx) }()
 
-	var recorded int
-	var newest int64
+	var version int64
 	if err := connection.QueryRow(ctx,
-		`select count(*), max(created_at) from "drizzle"."__drizzle_migrations"`,
-	).Scan(&recorded, &newest); err != nil {
+		`select max(version_id) from goose_db_version where is_applied`,
+	).Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if recorded != 6 || newest != 1792015106841 {
-		t.Fatalf("recorded %d migrations, newest %d", recorded, newest)
+	if version != 1 {
+		t.Fatalf("goose recorded version %d", version)
 	}
 
-	var tables int
-	if err := connection.QueryRow(ctx,
-		`select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('preview_jobs', 'spaces')`,
-	).Scan(&tables); err != nil {
-		t.Fatal(err)
+	var generation int
+	if err := connection.QueryRow(ctx, `select generation from space_registry_metadata where id = 1`).Scan(&generation); err != nil {
+		t.Fatalf("the registry metadata row: %v", err)
 	}
-	if tables != 2 {
-		t.Fatalf("found %d of the expected tables", tables)
+	if generation != 0 {
+		t.Fatalf("a new registry starts at generation %d", generation)
+	}
+}
+
+func TestMigrateRefusesAURLThatIsNotOne(t *testing.T) {
+	if _, err := database.MigrateURL(context.Background(), "postgres://%zz"); err != database.ErrInvalidURL {
+		t.Fatalf("MigrateURL returned %v", err)
 	}
 }
 

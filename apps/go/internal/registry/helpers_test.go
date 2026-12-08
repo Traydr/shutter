@@ -50,19 +50,15 @@ func (log *queryLog) sent() []string {
 	return append([]string{}, log.statements...)
 }
 
-// newRecordedPool opens a pool on its own database. migrate prepares the
-// database before the pool connects; nil applies every migration.
-func newRecordedPool(t *testing.T, migrate func(ctx context.Context, url string) error) (*pgxpool.Pool, *queryLog) {
+// newRecordedPool opens a pool on its own migrated database.
+func newRecordedPool(t *testing.T) (*pgxpool.Pool, *queryLog) {
 	t.Helper()
 
 	url := dbtest.NewURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if migrate == nil {
-		migrate = database.MigrateURL
-	}
-	if err := migrate(ctx, url); err != nil {
+	if _, err := database.MigrateURL(ctx, url); err != nil {
 		t.Fatalf("prepare the test database: %v", err)
 	}
 
@@ -106,7 +102,7 @@ func randomKey(t *testing.T) []byte {
 func newHarness(t *testing.T) *harness {
 	t.Helper()
 
-	pool, log := newRecordedPool(t, nil)
+	pool, log := newRecordedPool(t)
 	test := &harness{t: t, pool: pool, queries: log, key: randomKey(t)}
 	test.registry = test.open(Options{EncryptionKey: test.key, Clock: clock.Fixed(fixedNow)})
 

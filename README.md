@@ -1,6 +1,5 @@
 # Shutter
 
-[![CI](https://github.com/Traydr/shutter/actions/workflows/ci.yml/badge.svg)](https://github.com/Traydr/shutter/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 Shutter is an image optimization and preview service for applications that keep their own uploads,
@@ -234,14 +233,14 @@ A few properties fall out of those decisions:
 |---|---|
 | `apps/edge` | Cloudflare Worker: capability validation, private cache, R2 reads |
 | `apps/go` | The origin services, in Go: Control (job API, ledger, Space Registry, purge, imgproxy signing, admin API) and the video and PDF Executors |
-| `apps/control` | The Node Control the Go one replaced; not deployed. Owns the Drizzle schema and migrations and generates the fixtures the Go tests read |
+| `apps/control` | Legacy: the Node Control the Go one replaced. Not deployed. Its tests generate the fixtures the Go tests read |
 | `apps/admin` | Operator interface (TanStack Start); talks to Control's admin API |
 | `apps/cli` | `shutter`, the admin API as a CLI for agents and scripts (Bun-compiled) |
-| `apps/executor-video`, `apps/executor-pdf` | The Node Executors the Go ones replaced; not deployed |
+| `apps/executor-video`, `apps/executor-pdf` | Legacy: the Node Executors the Go ones replaced. Not deployed |
 | `packages/protocol` | Capability crypto, URL construction, cache identity |
 | `packages/client` | Server-side client for consuming applications: capabilities, delivery URLs, Preview Jobs, purge |
 | `packages/testkit` | Cross-consumer conformance fixtures |
-| `packages/executor-runtime` | Shared claim, heartbeat, upload, and cleanup work cycle |
+| `packages/executor-runtime` | Legacy: the work cycle the Node Executors share |
 | `packages/observability-node` | Structured logging and OTLP export for Node services |
 
 ## Development
@@ -275,10 +274,6 @@ cd apps/go
 go run ./cmd/control migrate    # Space Registry and Preview Job ledger
 go run ./cmd/control            # Control plane on :3000
 ```
-
-Without a Go toolchain, `pnpm --filter @shutter/control db:migrate` and
-`pnpm --filter @shutter/control dev` run the Node Control against the same
-database.
 
 [docs/development.md](./docs/development.md) covers running each service, the
 conventions the build enforces, and a known version gap that stops the edge dev

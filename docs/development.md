@@ -20,14 +20,18 @@ the worker tests do not.
 
 Cloudflare Workers Builds sets `WORKERS_CI=1` and has no Docker support, so
 `scripts/run-workspace-tests.mjs` skips `test:node` there and still runs the
-worker tests plus the rest of the gate. GitHub Actions runs everything.
+worker tests plus the rest of the gate.
 
 The Go module in `apps/go`, which holds Control and the Executors, is outside
 the workspace and outside `pnpm check`. `pnpm test:go` checks it (`gofmt`,
 `go vet`, and `go test -race`) in a container that carries Go, ffmpeg, poppler,
 and Postgres 17. The image starts its own Postgres for the step that runs the
 tests, so the command needs the container runtime and nothing else: no local Go
-toolchain and no database. GitHub Actions runs it as its own job.
+toolchain and no database.
+
+Nothing runs these gates for you. The GitHub Actions workflow in
+`.github/workflows/ci.yml` starts only by hand, so run `pnpm check` and
+`pnpm test:go` locally before a change merges.
 
 ## Configuration
 
@@ -48,30 +52,31 @@ the boot instead.
 Control parses its configuration once at boot, in
 `apps/go/internal/control/env.go`, from the one environment lookup
 `cmd/control` hands in; no package of the service asks the process for a
-variable itself, and `test/go-module.test.ts` fails when one starts to. The
-Node Control does the same through `apps/control/src/env/server.ts`. A variable
-that is unset and one that is empty mean the same thing to both.
+variable itself, and `test/go-module.test.ts` fails when one starts to. A
+variable that is unset and one that is empty mean the same thing.
 
 ## Running the services
 
 Every service has a `/healthz` endpoint and takes its port from `PORT`. The
-deployed Control and Executors are Go ([below](#the-go-services)); the Node
-services they replaced still run locally:
+Control and Executors are Go ([below](#the-go-services)). The Edge Worker runs
+with:
 
 ```sh
-pnpm --filter @shutter/control dev         # the Node Control, as a reference
-pnpm --filter @shutter/executor-video dev
-pnpm --filter @shutter/executor-pdf dev
 pnpm --filter @shutter/edge dev
 ```
 
+The Node services the Go ones replaced (`apps/control`, `apps/executor-video`,
+`apps/executor-pdf`) are legacy. They are not deployed and get no new features.
+They still start with `pnpm --filter <package> dev`, and the Node Control
+migrates with its own Drizzle migrations (`db:migrate`), so give it a database
+of its own: the Go Control cannot share one with it
+([ADR 0037](./adr/0037-own-the-schema-in-go-with-goose.md)).
+
 To exercise the Preview Job API end to end you need Postgres plus
-`DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`. Run migrations first, with either
-implementation; both record them in the same table:
+`DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`. Run migrations first:
 
 ```sh
 cd apps/go && go run ./cmd/control migrate
-DATABASE_URL=... pnpm --filter @shutter/control db:migrate    # the same, from Node
 ```
 
 Create a Space, API token, and Capability Key in the Space Registry before you
@@ -140,9 +145,10 @@ The video Executor needs `ffmpeg` on `PATH`; the PDF Executor also needs
 `apps/go` holds the services Railway runs at the origin: Control
 ([ADR 0036](./adr/0036-run-control-as-a-go-service.md)) and the two Executors
 ([ADR 0035](./adr/0035-run-always-on-go-executors-that-release-page-cache.md)).
-It is one Go 1.27 module whose only dependency outside the standard library is
-`pgx`, Control's Postgres driver. Each service reads the same variables as the
-Node service it replaced and answers the same routes.
+It is one Go 1.27 module with two dependencies outside the standard library,
+both Control's: `pgx`, the Postgres driver, and `goose`, which applies the
+migrations. Each service reads the same variables as the Node service it
+replaced and answers the same routes.
 
 ```sh
 pnpm test:go                                    # the full check, in a container
@@ -195,17 +201,26 @@ UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node
 pnpm test:go
 ```
 
-Two sets of files are copies, because a Go module cannot embed a file outside
-itself: the migrations in `apps/go/internal/database/migrations` (from
-`apps/control/drizzle`, where `pnpm --filter @shutter/control db:generate`
-writes them) and the favicons in `apps/go/internal/control/assets` (from
-`assets/`). `test/go-module.test.ts` fails when a copy differs and
-names the side to copy from. After generating a migration:
+The schema is the [goose](https://github.com/pressly/goose) migrations in
+`apps/go/internal/database/migrations`, which the `control` binary embeds and
+`control migrate` applies in order, recording each in `goose_db_version`
+([ADR 0037](./adr/0037-own-the-schema-in-go-with-goose.md)). To change the
+schema, add the next numbered file there:
 
-```sh
-cp apps/control/drizzle/*.sql apps/go/internal/database/migrations/
-cp apps/control/drizzle/meta/_journal.json apps/go/internal/database/migrations/meta/
+```sql
+-- 00002_add_example_column.sql
+-- +goose Up
+ALTER TABLE spaces ADD COLUMN example text;
 ```
+
+Wrap a statement that contains semicolons, such as a function body, in
+`-- +goose StatementBegin` and `-- +goose StatementEnd`. There are no down
+migrations, so a mistake that has been deployed is fixed by the next file, not
+by editing one. Every database test builds its database from these files.
+
+The favicons in `apps/go/internal/control/assets` are copies of the ones in
+`assets/`, because a Go module cannot embed a file outside itself.
+`test/go-module.test.ts` fails when a copy differs from its source.
 
 ## Repository conventions
 

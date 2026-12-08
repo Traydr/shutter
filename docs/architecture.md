@@ -77,10 +77,11 @@ Shutter is a TypeScript pnpm workspace with one Go module beside it. The Edge
 Worker, the admin application, the CLI, and the protocol package are
 TypeScript. Shutter Control and the Executors are Go, in `apps/go`, a module
 outside the workspace (ADRs 0035 and 0036): three commands that share one
-implementation of the origin side of the protocol, with `pgx` for Postgres as
-the module's only dependency outside the standard library. Postgres holds the
-Space Registry and the job ledger, with migrations that Drizzle generates; R2
-is the Media Store; imgproxy remains a separate upstream container image.
+implementation of the origin side of the protocol. The module's dependencies
+outside the standard library are `pgx` for Postgres and `goose` for
+migrations. Postgres holds the Space Registry and the job ledger, with SQL
+migrations the Control binary embeds and applies (ADR 0037); R2 is the Media
+Store; imgproxy remains a separate upstream container image.
 
 The TypeScript protocol package is the source of truth for every contract the
 Go services implement, and the Go code is pinned to it rather than trusted to
@@ -612,13 +613,13 @@ Railpack and starts its built entrypoint with `node`, not through pnpm
 `apps/go` is a Go module, not a workspace package: it builds Control and both
 Executors from its own Dockerfiles and shares the protocol with the workspace
 only through generated fixtures and the recorded HTTP scenario. The workspace
-apps `control`, `executor-video`, and `executor-pdf` are the Node services the
-Go ones replaced; they are no longer deployed. `apps/control` still owns the
-Drizzle schema, generates the migrations, and records the scenario the Go
+apps `control`, `executor-video`, and `executor-pdf` and the package
+`executor-runtime` are legacy: the Node services the Go ones replaced. They are
+not deployed and are not a rollback path (ADR 0037). `apps/control` stays
+because its tests generate the fixtures and the recorded scenario the Go
 Control is held to (ADR 0036).
 Internal packages are `protocol` for Web-standard capability, URL, policy, and
-API contracts; `testkit` for cross-runtime fixtures and conformance helpers; and
-`executor-runtime` for the shared work cycle. The schema and migrations remain
-private to Control because Executors claim through its authenticated API rather
-than connecting directly to Postgres; the Go module carries a byte-for-byte
-copy of the migrations, which a configuration test keeps equal.
+API contracts and `testkit` for cross-runtime fixtures and conformance helpers.
+The schema and its migrations live in the Go module and remain private to
+Control, because Executors claim through its authenticated API rather than
+connecting directly to Postgres.

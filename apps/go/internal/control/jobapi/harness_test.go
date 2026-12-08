@@ -243,7 +243,7 @@ func newRecordedPool(t *testing.T) (*pgxpool.Pool, *queryLog) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if err := database.MigrateURL(ctx, url); err != nil {
+	if _, err := database.MigrateURL(ctx, url); err != nil {
 		t.Fatalf("migrate the test database: %v", err)
 	}
 
