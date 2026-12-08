@@ -125,11 +125,18 @@ func (process cli) migrate(ctx context.Context) int {
 		return exitFailure
 	}
 
-	if err := database.MigrateURL(ctx, databaseURL); err != nil {
+	done, err := database.MigrateURL(ctx, databaseURL)
+	if err != nil {
 		fmt.Fprintln(process.stderr, "Database migration failed.")
 		fmt.Fprintln(process.stderr, err.Error())
 
 		return exitFailure
+	}
+	if len(done) == 0 {
+		fmt.Fprintln(process.stdout, "migrate: the schema is current")
+	}
+	for _, line := range done {
+		fmt.Fprintln(process.stdout, "migrate: "+line)
 	}
 
 	return exitOK

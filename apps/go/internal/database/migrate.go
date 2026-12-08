@@ -2,144 +2,79 @@ package database
 
 import (
 	"context"
-	"crypto/sha256"
+	"database/sql"
 	"embed"
-	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"strings"
+	"io/fs"
+	"path"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"github.com/pressly/goose/v3/lock"
 )
 
-// The migrations are the Drizzle migrations of apps/control, copied byte for
-// byte, and Migrate records them in the table Drizzle's migrator uses, the same
-// way it does. A database migrated by either implementation is current for the
-// other, so Control can be rolled back to the Node service without a schema step.
+// The schema is the goose migrations in this directory, applied in order of
+// their numeric prefix and recorded in goose_db_version. A schema change is a
+// new file here. There are no down migrations: a mistake is fixed by the next file.
 //
-//go:embed migrations/*.sql migrations/meta/_journal.json
+//go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-const statementBreakpoint = "--> statement-breakpoint"
-
-type journal struct {
-	Entries []struct {
-		Tag  string `json:"tag"`
-		When int64  `json:"when"`
-	} `json:"entries"`
-}
-
-type migration struct {
-	tag        string
-	statements []string
-	// hash is the SHA-256 of the file, which is what Drizzle stores.
-	hash string
-	// folderMillis is the journal timestamp; a migration is applied when it is
-	// newer than the newest one recorded.
-	folderMillis int64
-}
-
-func readMigrations() ([]migration, error) {
-	encoded, err := migrationFiles.ReadFile("migrations/meta/_journal.json")
+// newProvider builds a goose provider that holds a Postgres advisory lock while
+// it works, so two deploys migrating at once take turns.
+func newProvider(db *sql.DB, files fs.FS, options ...goose.ProviderOption) (*goose.Provider, error) {
+	locker, err := lock.NewPostgresSessionLocker()
 	if err != nil {
 		return nil, err
 	}
 
-	var parsed journal
-	if err := json.Unmarshal(encoded, &parsed); err != nil {
-		return nil, fmt.Errorf("read the migration journal: %w", err)
-	}
-
-	migrations := make([]migration, 0, len(parsed.Entries))
-	for _, entry := range parsed.Entries {
-		content, err := migrationFiles.ReadFile("migrations/" + entry.Tag + ".sql")
-		if err != nil {
-			return nil, fmt.Errorf("read migration %s: %w", entry.Tag, err)
-		}
-
-		digest := sha256.Sum256(content)
-		migrations = append(migrations, migration{
-			tag:          entry.Tag,
-			statements:   strings.Split(string(content), statementBreakpoint),
-			hash:         hex.EncodeToString(digest[:]),
-			folderMillis: entry.When,
-		})
-	}
-
-	return migrations, nil
+	return goose.NewProvider(goose.DialectPostgres, db, files, append(options, goose.WithSessionLocker(locker))...)
 }
 
-// Migrate applies every migration newer than the newest one recorded, in one
-// transaction, and records each. It is safe to run on every deploy.
-func Migrate(ctx context.Context, connection *pgx.Conn) error {
-	migrations, err := readMigrations()
+// migrate applies every migration the database has not recorded and returns
+// one line for each thing it did.
+func migrate(ctx context.Context, db *sql.DB) ([]string, error) {
+	done, err := adoptDrizzle(ctx, db)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	// Migration files hold several statements in one chunk and DO blocks, which
-	// only the simple protocol runs as written.
-	const simple = pgx.QueryExecModeSimpleProtocol
-
-	if _, err := connection.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS "drizzle"`, simple); err != nil {
-		return err
-	}
-	if _, err := connection.Exec(ctx, `
-		CREATE TABLE IF NOT EXISTS "drizzle"."__drizzle_migrations" (
-			id SERIAL PRIMARY KEY,
-			hash text NOT NULL,
-			created_at bigint
-		)`, simple); err != nil {
-		return err
-	}
-
-	var newest *int64
-	err = connection.QueryRow(ctx,
-		`select created_at from "drizzle"."__drizzle_migrations" order by created_at desc limit 1`,
-	).Scan(&newest)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-
-	tx, err := connection.Begin(ctx)
+	files, err := fs.Sub(migrationFiles, "migrations")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-
-	for _, pending := range migrations {
-		if newest != nil && *newest >= pending.folderMillis {
-			continue
-		}
-		for _, statement := range pending.statements {
-			if _, err := tx.Exec(ctx, statement, simple); err != nil {
-				return fmt.Errorf("apply migration %s: %w", pending.tag, err)
-			}
-		}
-		if _, err := tx.Exec(ctx,
-			`insert into "drizzle"."__drizzle_migrations" ("hash", "created_at") values ($1, $2)`,
-			pending.hash, pending.folderMillis,
-		); err != nil {
-			return fmt.Errorf("record migration %s: %w", pending.tag, err)
-		}
+	provider, err := newProvider(db, files)
+	if err != nil {
+		return nil, err
 	}
 
-	return tx.Commit(ctx)
+	results, err := provider.Up(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, result := range results {
+		done = append(done, "applied "+path.Base(result.Source.Path))
+	}
+
+	return done, nil
 }
 
-// MigrateURL connects with one connection, migrates, and disconnects.
-func MigrateURL(ctx context.Context, connectionString string) error {
+// MigrateURL connects, brings the schema up to date, and disconnects. It is
+// safe to run on every deploy. It returns one line for each thing it did,
+// which is empty when the schema was already current.
+func MigrateURL(ctx context.Context, connectionString string) ([]string, error) {
 	config, err := pgx.ParseConfig(connectionString)
 	if err != nil {
-		return ErrInvalidURL
+		return nil, ErrInvalidURL
 	}
 
-	connection, err := pgx.ConnectConfig(ctx, config)
-	if err != nil {
-		return fmt.Errorf("connect to the database: %w", err)
-	}
-	defer func() { _ = connection.Close(context.WithoutCancel(ctx)) }()
+	db := stdlib.OpenDB(*config)
+	defer func() { _ = db.Close() }()
 
-	return Migrate(ctx, connection)
+	if err := db.PingContext(ctx); err != nil {
+		return nil, fmt.Errorf("connect to the database: %w", err)
+	}
+
+	return migrate(ctx, db)
 }

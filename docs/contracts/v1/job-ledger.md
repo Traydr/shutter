@@ -1,7 +1,7 @@
 # V1 Preview Job ledger
 
-`preview_jobs` is the current-state job ledger. Drizzle migrations own its
-schema. Space Registry tables store policy and credentials separately. No
+`preview_jobs` is the current-state job ledger. The goose migrations in
+`apps/go/internal/database/migrations` own its schema. Space Registry tables store policy and credentials separately. No
 Source, Asset, attempt-history, purge, or delivery-token tables exist in v1.
 
 ## Identity

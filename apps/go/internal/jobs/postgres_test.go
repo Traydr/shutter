@@ -861,7 +861,7 @@ func TestEachOperationSendsTheStatementsTheNodeLedgerSends(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	if err := database.MigrateURL(ctx, target); err != nil {
+	if _, err := database.MigrateURL(ctx, target); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	config, err := pgxpool.ParseConfig(target)

@@ -34,35 +34,6 @@ async function filesNamed(directory: string, pattern: RegExp): Promise<string[]>
  * byte for byte; these checks say which way to copy when one does not.
  */
 describe("files the Go Control embeds", () => {
-  it("carries the Drizzle migrations unchanged", async () => {
-    const drizzle = "apps/control/drizzle";
-    const embedded = "apps/go/internal/database/migrations";
-    const migrations = await filesNamed(drizzle, /\.sql$/u);
-
-    // A migration only one side has is a schema only one Control would apply.
-    expect(
-      await filesNamed(embedded, /\.sql$/u),
-      `${embedded} must hold exactly the .sql files of ${drizzle}; copy from ${drizzle}`,
-    ).toEqual(migrations);
-    expect(migrations.length).toBeGreaterThan(0);
-
-    const files = [
-      ...migrations.map((name) => ({
-        source: `${drizzle}/${name}`,
-        copy: `${embedded}/${name}`,
-      })),
-      { source: `${drizzle}/meta/_journal.json`, copy: `${embedded}/meta/_journal.json` },
-    ];
-
-    // Drizzle generates migrations into apps/control/drizzle, so that side is
-    // the source: cp apps/control/drizzle/*.sql apps/go/internal/database/migrations/
-    // and cp apps/control/drizzle/meta/_journal.json apps/go/internal/database/migrations/meta/
-    expect(
-      await differing(files),
-      `these copies differ from ${drizzle}; copy from ${drizzle} into ${embedded}`,
-    ).toEqual([]);
-  });
-
   it("serves the same favicons as the workspace assets", async () => {
     const embedded = "apps/go/internal/control/assets";
     const names = await filesNamed(embedded, /^favicon\./u);

@@ -10,7 +10,9 @@ health check, and variables; it builds from `apps/go/control.Dockerfile` instead
 of Railpack and runs the binary instead of `node`. Every route, status, header,
 and body of the Node Control is kept, so the Edge Worker, the admin application,
 the Executors, and consuming applications are unchanged. ADRs 0021, 0022, 0027,
-0032, and 0033 stand as written.
+0032, and 0033 stand as written. ADR 0037 later moved the schema and its
+migrations into the Go module and gave up the rollback to the Node Control
+described below.
 
 The Node Control stays in the workspace as `apps/control`, undeployed. It is
 still the owner of three things the Go service consumes: the Drizzle schema and
@@ -40,6 +42,8 @@ in production has not been measured. The saving alone would not justify a port;
 it is recorded here so nobody later takes the cost for the reason.
 
 ## The same database, in either direction
+
+ADR 0037 supersedes this section.
 
 Both implementations run against the same Postgres with no conversion step, and
 that is a property the port keeps on purpose, because it makes a rollback a

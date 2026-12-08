@@ -145,6 +145,12 @@ func TestRegistryCommandsNameTheConfigurationTheyLack(t *testing.T) {
 	}
 }
 
+// What `migrate` prints for a database it built and for one already built.
+const (
+	applied = "migrate: applied 00001_baseline.sql\n"
+	current = "migrate: the schema is current\n"
+)
+
 func TestMigrateImportAndCheckTakeARegistryToCutover(t *testing.T) {
 	target := dbtest.NewURL(t)
 	environment := map[string]string{"DATABASE_URL": target, "SHUTTER_ENCRYPTION_KEY": encryptionKey}
@@ -156,9 +162,9 @@ func TestMigrateImportAndCheckTakeARegistryToCutover(t *testing.T) {
 		t.Fatalf("check before migrate: exit %d, stdout %q, stderr %q", unmigrated.code, unmigrated.stdout, unmigrated.stderr)
 	}
 
-	command(environment, "migrate").expect(t, 0, "", "")
+	command(environment, "migrate").expect(t, 0, applied, "")
 	// Applying them again changes nothing.
-	command(environment, "migrate").expect(t, 0, "", "")
+	command(environment, "migrate").expect(t, 0, current, "")
 
 	command(environment, "check").expect(t, 0, "spaces: 0 read, 0 active, 0 with failures\n"+
 		"capability keys: 0 opened\n"+
@@ -239,10 +245,10 @@ func TestPredeployMigratesThenRefusesARegistryItCannotRead(t *testing.T) {
 	// A release with no encryption key does not read the registry: the first
 	// deploy of a new environment migrates and has nothing to check.
 	command(map[string]string{"DATABASE_URL": target}, "predeploy").
-		expect(t, 0, "check skipped: SHUTTER_ENCRYPTION_KEY is not set, so this release does not read the registry\n", "")
+		expect(t, 0, applied+"check skipped: SHUTTER_ENCRYPTION_KEY is not set, so this release does not read the registry\n", "")
 	// A key that is not one fails the deploy instead of skipping the check.
 	command(map[string]string{"DATABASE_URL": target, "SHUTTER_ENCRYPTION_KEY": "too-short-to-be-a-key"}, "predeploy").
-		expect(t, 1, "", "SHUTTER_ENCRYPTION_KEY must be 32 bytes encoded as hex or base64url\n")
+		expect(t, 1, current, "SHUTTER_ENCRYPTION_KEY must be 32 bytes encoded as hex or base64url\n")
 
 	// With the key it checks what it migrated: the empty registry reads in full.
 	const empty = "spaces: 0 read, 0 active, 0 with failures\n" +
@@ -252,9 +258,9 @@ func TestPredeployMigratesThenRefusesARegistryItCannotRead(t *testing.T) {
 		"registry generation: 0\n" +
 		"failures: 0\n" +
 		"ok: this implementation reads the registry in full\n"
-	command(environment, "predeploy").expect(t, 0, empty, "")
+	command(environment, "predeploy").expect(t, 0, current+empty, "")
 	// It is what every later deploy runs too.
-	command(environment, "predeploy").expect(t, 0, empty, "")
+	command(environment, "predeploy").expect(t, 0, current+empty, "")
 
 	command(environment, "import-spaces", document(t, importDocument)).expect(t, 0, "Imported 1 Spaces at generation 3.\n", "")
 
@@ -264,7 +270,7 @@ func TestPredeployMigratesThenRefusesARegistryItCannotRead(t *testing.T) {
 	if refused.code != 1 || refused.stderr != "This implementation cannot read the registry in full; do not cut over.\n" {
 		t.Fatalf("predeploy under another key: exit %d, stderr %q", refused.code, refused.stderr)
 	}
-	if !strings.Contains(refused.stdout, "failure: space example-private: 1 Capability Keys could not be opened\n") {
+	if !strings.HasPrefix(refused.stdout, current) || !strings.Contains(refused.stdout, "failure: space example-private: 1 Capability Keys could not be opened\n") {
 		t.Errorf("report:\n%s", refused.stdout)
 	}
 }
@@ -272,7 +278,7 @@ func TestPredeployMigratesThenRefusesARegistryItCannotRead(t *testing.T) {
 func TestImportSpacesReportsWhyADocumentWasRefused(t *testing.T) {
 	target := dbtest.NewURL(t)
 	environment := map[string]string{"DATABASE_URL": target, "SHUTTER_ENCRYPTION_KEY": encryptionKey}
-	command(environment, "migrate").expect(t, 0, "", "")
+	command(environment, "migrate").expect(t, 0, applied, "")
 
 	missing := filepath.Join(t.TempDir(), "absent.json")
 	command(environment, "import-spaces", missing).expect(t, 1, "", "Space Registry import failed.\nthe document could not be opened\n")
