@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"net/http"
 	"reflect"
 	"regexp"
 	"sync"
@@ -278,5 +279,22 @@ func TestCloseIsSafeOnARuntimeWhosePoolNeverConnected(t *testing.T) {
 		if err := runtime.Close(); err != nil {
 			t.Errorf("second close: %v", err)
 		}
+	}
+}
+
+func TestTheMediaStoreAndPurgeClientsTakeNoProxyFromTheEnvironment(t *testing.T) {
+	t.Setenv("HTTPS_PROXY", "http://proxy.invalid:3128")
+	t.Setenv("HTTP_PROXY", "http://proxy.invalid:3128")
+
+	transport, ok := directClient().Transport.(*http.Transport)
+	if !ok {
+		t.Fatal("the client does not carry its own transport")
+	}
+	// net/http's default transport would send both of these through the proxy.
+	if transport.Proxy != nil {
+		t.Error("the transport reads a proxy from the process environment")
+	}
+	if transport == http.DefaultTransport {
+		t.Error("the client changed the transport every other package shares")
 	}
 }

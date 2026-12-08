@@ -66,11 +66,12 @@ type Dependencies struct {
 	// ImgproxyFetch reaches imgproxy; a dedicated keep-alive pool when nil.
 	ImgproxyFetch optimize.Fetch
 	// HTTP sends a Source Purge's requests to the Edge and to the Cloudflare
-	// API; a plain http.Client when nil.
+	// API; directClient(), which uses no proxy, when nil.
 	HTTP purge.HTTPClient
 	// CloudflareAPI replaces the Cloudflare API origin when it is not empty.
 	CloudflareAPI string
-	// StoreHTTP reaches the Media Store; a plain http.Client when nil.
+	// StoreHTTP reaches the Media Store; directClient(), which uses no proxy,
+	// when nil.
 	StoreHTTP *http.Client
 	// Presign signs s3 resolver reads; resolvers.PresignS3 when nil.
 	Presign resolvers.Presign
