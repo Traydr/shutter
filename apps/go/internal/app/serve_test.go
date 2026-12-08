@@ -204,6 +204,56 @@ func TestServeRunsTheServiceUntilItIsToldToStop(t *testing.T) {
 	}
 }
 
+func TestServeDoesNotExitBeneathARequestItIsStillServing(t *testing.T) {
+	running := start(t, with(nil))
+
+	// A request whose body is still arriving is in its handler when the
+	// service is told to stop.
+	connection, err := net.Dial("tcp", "127.0.0.1:"+running.port)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer connection.Close()
+	const body = `{"spaceId":`
+	head := "POST /internal/v2/optimize HTTP/1.1\r\nHost: control\r\nAuthorization: Bearer " + token +
+		"\r\nContent-Type: application/json\r\nContent-Length: " + strconv.Itoa(len(body)+1) + "\r\n\r\n"
+	if _, err := io.WriteString(connection, head+body); err != nil {
+		t.Fatal(err)
+	}
+	// Give the handler time to start reading before the service is stopped.
+	time.Sleep(200 * time.Millisecond)
+
+	running.stop()
+	// The drain's own budget is three seconds. Past it the service still
+	// waits for the request, where exiting would reset the connection.
+	select {
+	case code := <-running.exit:
+		t.Fatalf("the service exited with %d beneath a request it was still serving", code)
+	case <-time.After(3500 * time.Millisecond):
+	}
+
+	if _, err := io.WriteString(connection, "}"); err != nil {
+		t.Fatal(err)
+	}
+	answer, err := io.ReadAll(connection)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(answer), "HTTP/1.1 400 Bad Request\r\n") || !strings.HasSuffix(string(answer), `{"error":{"code":"request_invalid"}}`) {
+		t.Errorf("the request was answered %q", answer)
+	}
+
+	select {
+	case code := <-running.exit:
+		running.exit <- code
+		if code != 0 {
+			t.Errorf("exit code %d; stderr %s", code, running.stderr.String())
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the service did not exit once the request was answered")
+	}
+}
+
 func TestServeReportsEveryFeatureReadyWithAFullEnvironment(t *testing.T) {
 	running := start(t, with(nil))
 

@@ -75,6 +75,7 @@ func parts(log *journal, logger *recordingLogger) ShutdownParts {
 		// to finish; a test of a stage that hangs shortens its own budget.
 		CloseBudget: 30 * time.Second,
 		FlushBudget: 30 * time.Second,
+		ExitBudget:  60 * time.Second,
 	}
 }
 
@@ -135,6 +136,7 @@ func TestShutdownNeverReleasesTheRuntimeBeneathAServerThatHasNotDrained(t *testi
 	log, logger := &journal{}, &recordingLogger{}
 	shutdownParts := parts(log, logger)
 	shutdownParts.CloseBudget = shortBudget
+	shutdownParts.ExitBudget = 2 * shortBudget
 	drained := make(chan struct{})
 	shutdownParts.Server = CloseFunc(func() error {
 		<-drained
@@ -145,7 +147,8 @@ func TestShutdownNeverReleasesTheRuntimeBeneathAServerThatHasNotDrained(t *testi
 
 	shutdown.Run()
 
-	// The drain outlived its budget: the flush still happens, exactly once.
+	// The drain outlived its budget and the exit budget: the flush still
+	// happens, exactly once.
 	calls, exitCodes := log.snapshot()
 	if !reflect.DeepEqual(calls, []string{"recovery.stop", "logger.shutdown"}) {
 		t.Errorf("calls %v", calls)
@@ -161,6 +164,60 @@ func TestShutdownNeverReleasesTheRuntimeBeneathAServerThatHasNotDrained(t *testi
 
 		return len(calls) == 3 && calls[2] == "runtime.close"
 	})
+}
+
+func TestShutdownWaitsForARequestStillBeingServedBeforeItReturns(t *testing.T) {
+	log, logger := &journal{}, &recordingLogger{}
+	shutdownParts := parts(log, logger)
+	shutdownParts.CloseBudget = shortBudget
+	finish := make(chan struct{})
+	shutdownParts.Server = CloseFunc(func() error {
+		<-finish
+		log.note("server.close")
+
+		return nil
+	})
+	shutdownParts.Runtime = CloseFunc(func() error {
+		log.note("runtime.close")
+
+		return typedError{}
+	})
+	shutdown := NewShutdown(shutdownParts)
+
+	returned := make(chan struct{})
+	go func() {
+		shutdown.Run()
+		close(returned)
+	}()
+
+	// The drain has outlived its budget and the logs are flushed, but the
+	// process must not exit beneath the request: Run has not returned.
+	eventually(t, "the flush", func() bool {
+		calls, _ := log.snapshot()
+
+		return len(calls) == 2 && calls[1] == "logger.shutdown"
+	})
+	select {
+	case <-returned:
+		t.Fatal("the shutdown returned with a request still being served")
+	case <-time.After(5 * shortBudget):
+	}
+
+	// When the request ends, the runtime is released and Run returns with
+	// the late failure already on the exit code.
+	close(finish)
+	select {
+	case <-returned:
+	case <-time.After(10 * time.Second):
+		t.Fatal("the shutdown did not return after the drain")
+	}
+	calls, exitCodes := log.snapshot()
+	if !reflect.DeepEqual(calls, []string{"recovery.stop", "logger.shutdown", "server.close", "runtime.close"}) {
+		t.Errorf("calls %v", calls)
+	}
+	if !reflect.DeepEqual(exitCodes, []int{1}) {
+		t.Errorf("exit codes %v", exitCodes)
+	}
 }
 
 func TestShutdownReportsAFailedRelease(t *testing.T) {
@@ -234,6 +291,7 @@ func TestShutdownMarksALateFailureOnTheExitCode(t *testing.T) {
 	log, logger := &journal{}, &recordingLogger{}
 	shutdownParts := parts(log, logger)
 	shutdownParts.FlushBudget = shortBudget
+	shutdownParts.ExitBudget = 2 * shortBudget
 	release := make(chan struct{})
 	logger.flush = func(context.Context) error {
 		<-release
@@ -285,7 +343,7 @@ func TestShutdownRunsWhenItsContextEnds(t *testing.T) {
 
 func TestShutdownBudgetsDefaultToTheServiceBudgets(t *testing.T) {
 	shutdown := NewShutdown(ShutdownParts{})
-	if shutdown.parts.CloseBudget != 3*time.Second || shutdown.parts.FlushBudget != 5500*time.Millisecond {
-		t.Errorf("budgets %v and %v", shutdown.parts.CloseBudget, shutdown.parts.FlushBudget)
+	if shutdown.parts.CloseBudget != 3*time.Second || shutdown.parts.FlushBudget != 5500*time.Millisecond || shutdown.parts.ExitBudget != 12*time.Second {
+		t.Errorf("budgets %v, %v, and %v", shutdown.parts.CloseBudget, shutdown.parts.FlushBudget, shutdown.parts.ExitBudget)
 	}
 }

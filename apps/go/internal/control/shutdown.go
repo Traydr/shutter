@@ -44,6 +44,13 @@ const (
 	// FlushBudget bounds the wait for the log flush; it is a little longer
 	// than the exporter's own timeout.
 	FlushBudget = 5500 * time.Millisecond
+	// ExitBudget bounds the whole shutdown. A stage that outlived its own
+	// budget, such as a drain behind a request still streaming, is waited for
+	// until then, because the process exits when the shutdown returns. The
+	// Node service stayed alive on its open connections until the platform
+	// killed it; this sits inside the 15 seconds Railway allows a draining
+	// deployment, so the process still ends by itself.
+	ExitBudget = 12 * time.Second
 )
 
 // ShutdownParts is what a shutdown stops, in the order it stops them.
@@ -59,9 +66,11 @@ type ShutdownParts struct {
 	// SetExitCode records a failure. It may be called after Run returns, by a
 	// stage that outlived its budget, and from another goroutine.
 	SetExitCode func(code int)
-	// CloseBudget and FlushBudget default to the constants of the same name.
+	// CloseBudget, FlushBudget, and ExitBudget default to the constants of the
+	// same name.
 	CloseBudget time.Duration
 	FlushBudget time.Duration
+	ExitBudget  time.Duration
 }
 
 // Shutdown stops Control once: background work, then HTTP, then the runtime's
@@ -80,12 +89,16 @@ func NewShutdown(parts ShutdownParts) *Shutdown {
 	if parts.FlushBudget == 0 {
 		parts.FlushBudget = FlushBudget
 	}
+	if parts.ExitBudget == 0 {
+		parts.ExitBudget = ExitBudget
+	}
 
 	return &Shutdown{parts: parts, done: make(chan struct{})}
 }
 
-// Run shuts down and returns when the shutdown is complete or every stage
-// still running has used up its budget. Every call waits for the same one run.
+// Run shuts down and returns when the shutdown is complete, or at the exit
+// budget if a stage is still running then. Every call waits for the same one
+// run. The caller exits the process next, which ends whatever is still running.
 func (shutdown *Shutdown) Run() {
 	shutdown.once.Do(func() {
 		defer close(shutdown.done)
@@ -152,6 +165,7 @@ func within(result <-chan outcome, budget time.Duration) (outcome, bool) {
 
 func (shutdown *Shutdown) run() {
 	parts := shutdown.parts
+	began := time.Now()
 	failed := false
 	failNow := func(errorType string) {
 		failed = true
@@ -163,8 +177,12 @@ func (shutdown *Shutdown) run() {
 		})
 	}
 	// A stage that outlives its budget can still fail; that failure only marks the exit code.
+	var late sync.WaitGroup
 	failLate := func(result <-chan outcome) {
+		late.Add(1)
 		go func() {
+			defer late.Done()
+
 			if ended := <-result; ended.err != nil {
 				parts.SetExitCode(1)
 			}
@@ -219,5 +237,20 @@ func (shutdown *Shutdown) run() {
 
 	if failed {
 		parts.SetExitCode(1)
+	}
+
+	// The stages still running are the requests still being served and what
+	// waits on them. They are given the rest of the exit budget.
+	settled := make(chan struct{})
+	go func() {
+		late.Wait()
+		close(settled)
+	}()
+	remaining := time.NewTimer(parts.ExitBudget - time.Since(began))
+	defer remaining.Stop()
+
+	select {
+	case <-settled:
+	case <-remaining.C:
 	}
 }
