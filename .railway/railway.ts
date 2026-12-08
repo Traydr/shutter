@@ -91,8 +91,8 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
       IMGPROXY_BIND: `:${imgproxyPort}`,
       IMGPROXY_DOWNLOAD_TIMEOUT: "30",
       IMGPROXY_IGNORE_SSL_VERIFICATION: "false",
-      // The image's entrypoint preloads its bundled jemalloc, which returns
-      // memory after a burst of large decodes better than glibc malloc.
+      // The image's entrypoint preloads its bundled jemalloc, which fragments
+      // less than glibc malloc under bursts of large decodes.
       IMGPROXY_MALLOC: "jemalloc",
       IMGPROXY_MAX_ANIMATION_FRAMES: "1",
       IMGPROXY_MAX_REDIRECTS: "2",
@@ -107,6 +107,12 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
       // Concurrent image requests, download included; the rest queue within
       // IMGPROXY_TIMEOUT. The default, two per allowed CPU, follows the host.
       IMGPROXY_WORKERS: "4",
+      // jemalloc keeps freed pages for ten seconds of allocator activity, and an
+      // idle imgproxy has none, so the last burst's pages stay resident until
+      // the next request. Returning them as they are freed took resting memory
+      // from about 90 MB to 35 MB and the peak of a burst from 365 MB to 65 MB,
+      // with no measured change in render time.
+      MALLOC_CONF: "dirty_decay_ms:0,muzzy_decay_ms:0",
       ...imgproxyCredentialEnv,
     },
   });

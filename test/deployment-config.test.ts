@@ -202,6 +202,11 @@ describe("deployment configuration", () => {
       type: "literal",
       value: "jemalloc",
     });
+    // Freed pages go back to the kernel at once, so an idle imgproxy rests near its floor.
+    expect(imgproxy.variables.MALLOC_CONF).toMatchObject({
+      type: "literal",
+      value: "dirty_decay_ms:0,muzzy_decay_ms:0",
+    });
     expect(imgproxy.variables.IMGPROXY_TIMEOUT).toMatchObject({ type: "literal", value: "45" });
     expect(imgproxy.deploy).toMatchObject({
       drainingSeconds: 50,
