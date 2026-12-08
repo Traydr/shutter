@@ -233,10 +233,11 @@ A few properties fall out of those decisions:
 | Path | What lives there |
 |---|---|
 | `apps/edge` | Cloudflare Worker: capability validation, private cache, R2 reads |
-| `apps/control` | Control plane: job API, ledger, purge, imgproxy signing, admin API |
+| `apps/go` | The origin services, in Go: Control (job API, ledger, Space Registry, purge, imgproxy signing, admin API) and the video and PDF Executors |
+| `apps/control` | The Node Control the Go one replaced; not deployed. Owns the Drizzle schema and migrations and generates the fixtures the Go tests read |
 | `apps/admin` | Operator interface (TanStack Start); talks to Control's admin API |
 | `apps/cli` | `shutter`, the admin API as a CLI for agents and scripts (Bun-compiled) |
-| `apps/executor-video`, `apps/executor-pdf` | Isolated Master Preview executors |
+| `apps/executor-video`, `apps/executor-pdf` | The Node Executors the Go ones replaced; not deployed |
 | `packages/protocol` | Capability crypto, URL construction, cache identity |
 | `packages/client` | Server-side client for consuming applications: capabilities, delivery URLs, Preview Jobs, purge |
 | `packages/testkit` | Cross-consumer conformance fixtures |
@@ -245,17 +246,22 @@ A few properties fall out of those decisions:
 
 ## Development
 
-TypeScript workspace on Node 26 and pnpm 12.
+TypeScript workspace on Node 26 and pnpm 12, with one Go module (`apps/go`)
+for the origin services.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm check
+pnpm test:go
 ```
 
 `pnpm check` runs formatting, the runtime-boundary lint, configuration tests,
 TypeScript, the Node and `workerd` test suites, and every application build. The
-Control tests start a throwaway Postgres through testcontainers, so `pnpm test`
-needs a running container runtime (Docker, OrbStack, or Podman).
+TypeScript Control tests start a throwaway Postgres through testcontainers, so
+`pnpm test` needs a running container runtime (Docker, OrbStack, or Podman).
+`pnpm test:go` checks the Go module in a container that brings its own
+toolchain, media tools, and Postgres, so it needs the same runtime and nothing
+else.
 
 To run the services, copy `.env.example` to `.env` (and
 `apps/edge/.dev.vars.example` to `apps/edge/.dev.vars`) and fill in what you
@@ -264,9 +270,15 @@ video Executor needs `ffmpeg` on `PATH`; the PDF Executor also needs
 `poppler-utils`.
 
 ```sh
-pnpm --filter @shutter/control db:migrate   # Space Registry and Preview Job ledger
-pnpm --filter @shutter/control dev          # Control plane on :3000
+set -a; source .env; set +a
+cd apps/go
+go run ./cmd/control migrate    # Space Registry and Preview Job ledger
+go run ./cmd/control            # Control plane on :3000
 ```
+
+Without a Go toolchain, `pnpm --filter @shutter/control db:migrate` and
+`pnpm --filter @shutter/control dev` run the Node Control against the same
+database.
 
 [docs/development.md](./docs/development.md) covers running each service, the
 conventions the build enforces, and a known version gap that stops the edge dev

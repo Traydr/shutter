@@ -6,11 +6,12 @@ gzip-compressed.
 Railway logs are the fallback if OpenObserve is unavailable. OTLP delivery uses an
 in-memory batch queue, so a forced process kill can lose the final batch.
 
-Pino supplies the stdout envelope: stable JSON serialization, the level as a
-label (`"level":"error"`, never pino's numeric `50`, which Railway does not
-recognize and shows as `info`), timestamps, and a testable destination stream.
-It is not trusted to redact events. The shared protocol sanitizer drops invalid or unknown fields first, and
-one declarative projection table then produces both the Pino and OTLP records.
+A stdout line is one JSON object: the level as a label (`"level":"error"`,
+because Railway does not recognize a numeric level and shows it as `info`), a
+millisecond timestamp, the service name, and the event's fields. The envelope
+is not what redacts events. The protocol sanitizer drops invalid or unknown
+fields first, and the same sanitized event then becomes both the stdout line
+and the OTLP record.
 
 The Executors have no OTLP export. They write the same sanitized events to
 Railway stdout and stderr as one JSON line each, with the level as a label, so
@@ -38,11 +39,11 @@ stream-name: default
 
 ## Control configuration
 
-Control reads its environment through the typed T3 Env contract in
-`apps/control/src/env/server.ts`; production modules do not read `process.env`
-directly. The OTLP values remain optional raw strings at that boundary so the
-logger can reject malformed telemetry configuration without preventing Control
-from starting.
+Control parses its environment once at boot, in
+`apps/go/internal/control/env.go`; no other package of the service reads the
+process environment. The OTLP values remain optional raw strings at that
+boundary so the logger can reject malformed telemetry configuration without
+preventing Control from starting.
 
 Railway IaC fixes the non-secret values and preserves the deployment-specific
 endpoint, its approved-endpoint allowlist, and the authorization bundle:
@@ -97,13 +98,13 @@ The OTLP body is the stable event name. OpenObserve fields include:
 | `service.name` | `shutter-control` |
 | `service.namespace` | `shutter` |
 | `service.version` | Railway commit SHA or package version |
-| `deployment.environment.name` | Railway environment or `NODE_ENV` |
+| `deployment.environment.name` | Railway environment; `NODE_ENV` or `development` off Railway |
 | `event.name` | Stable operational event name |
 | `request.id` | Server-generated request correlation UUID |
 | `http.request.method` | HTTP method |
-| `http.route` | Hono route template, never the raw path |
+| `http.route` | Route template, never the raw path |
 | `http.response.status_code` | Response status |
-| `error.type` | Bounded error class name, never a message or stack |
+| `error.type` | Bounded error type name, never a message or stack |
 | `shutter.duration_ms` | Event or request duration |
 | `shutter.source.hash` | Hashed Space and Source identity |
 | `shutter.processing_token.hash` | Hashed processing token |

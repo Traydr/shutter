@@ -4,10 +4,7 @@ import { buildExecutorPortFixtures } from "@shutter/testkit";
 import { expect, it } from "vitest";
 
 const FIXTURES = fileURLToPath(
-  new URL(
-    "../../../apps/executor-go/internal/protocol/testdata/executor-port.json",
-    import.meta.url,
-  ),
+  new URL("../../../apps/go/internal/protocol/testdata/executor-port.json", import.meta.url),
 );
 
 /**

@@ -13,7 +13,7 @@ import {
 } from "@shutter/protocol";
 
 /**
- * The vectors that pin the Go Executors (apps/executor-go) to this protocol.
+ * The vectors that pin the Go Executors (apps/go) to this protocol.
  * Every expected value is computed here by the TypeScript implementation and
  * written to a JSON file the Go tests read, so the port cannot drift from it
  * unnoticed: `packages/executor-runtime/src/executor-port.test.ts` fails when

@@ -4,9 +4,10 @@
 
 - Node 26 (`>=26.0.0 <27`, pinned in `.node-version`)
 - pnpm 12 (pinned via `packageManager`)
-- A container runtime — Docker, OrbStack, or Podman — for the Control tests,
-  which start a throwaway `postgres:17-alpine` through testcontainers
-  (`apps/control/src/postgres-test-global.ts`)
+- A container runtime — Docker, OrbStack, or Podman — for the TypeScript
+  Control tests, which start a throwaway `postgres:17-alpine` through
+  testcontainers (`apps/control/src/postgres-test-global.ts`), and for
+  `pnpm test:go`
 
 ```sh
 pnpm install --frozen-lockfile
@@ -21,17 +22,20 @@ Cloudflare Workers Builds sets `WORKERS_CI=1` and has no Docker support, so
 `scripts/run-workspace-tests.mjs` skips `test:node` there and still runs the
 worker tests plus the rest of the gate. GitHub Actions runs everything.
 
-The Go Executors in `apps/executor-go` are outside the workspace and outside
-`pnpm check`. `pnpm test:go` checks them (`gofmt`, `go vet`, and
-`go test -race`) in a container that carries Go, ffmpeg, and poppler, so it
-needs the container runtime and no local Go toolchain. GitHub Actions runs it
-as its own job.
+The Go module in `apps/go`, which holds Control and the Executors, is outside
+the workspace and outside `pnpm check`. `pnpm test:go` checks it (`gofmt`,
+`go vet`, and `go test -race`) in a container that carries Go, ffmpeg, poppler,
+and Postgres 17. The image starts its own Postgres for the step that runs the
+tests, so the command needs the container runtime and nothing else: no local Go
+toolchain and no database. GitHub Actions runs it as its own job.
 
 ## Configuration
 
 Copy `.env.example` to `.env` at the repository root and fill in what you need;
 `apps/edge/.dev.vars.example` covers the Worker separately. The Node services
-load the root `.env` automatically in dev, and Wrangler loads `.dev.vars`.
+load the root `.env` automatically in dev, and Wrangler loads `.dev.vars`. The
+Go binaries read their process environment and nothing else, so export the file
+before running one (`set -a; source .env; set +a`).
 
 Services are **fail-closed**: a missing variable does not crash startup, but the
 affected route returns 401 or 503 until it is configured. You can bring the
@@ -41,32 +45,39 @@ and the variables that would enable it; a variable that is set but malformed
 (such as a bad `SHUTTER_ENCRYPTION_KEY` or a non-Postgres `DATABASE_URL`) fails
 the boot instead.
 
-Control reads configuration only through `apps/control/src/env/server.ts`;
-production modules do not touch `process.env` directly.
+Control parses its configuration once at boot, in
+`apps/go/internal/control/env.go`, from the one environment lookup
+`cmd/control` hands in; no package of the service asks the process for a
+variable itself, and `test/go-module.test.ts` fails when one starts to. The
+Node Control does the same through `apps/control/src/env/server.ts`. A variable
+that is unset and one that is empty mean the same thing to both.
 
 ## Running the services
 
-Each Node service is a Hono server with a `/healthz` endpoint, and its port
-comes from `PORT`.
+Every service has a `/healthz` endpoint and takes its port from `PORT`. The
+deployed Control and Executors are Go ([below](#the-go-services)); the Node
+services they replaced still run locally:
 
 ```sh
-pnpm --filter @shutter/control dev         # control plane + Preview Job API
+pnpm --filter @shutter/control dev         # the Node Control, as a reference
 pnpm --filter @shutter/executor-video dev
 pnpm --filter @shutter/executor-pdf dev
 pnpm --filter @shutter/edge dev
 ```
 
 To exercise the Preview Job API end to end you need Postgres plus
-`DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`. Run migrations first:
+`DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`. Run migrations first, with either
+implementation; both record them in the same table:
 
 ```sh
-DATABASE_URL=... pnpm --filter @shutter/control db:migrate
+cd apps/go && go run ./cmd/control migrate
+DATABASE_URL=... pnpm --filter @shutter/control db:migrate    # the same, from Node
 ```
 
 Create a Space, API token, and Capability Key in the Space Registry before you
 submit a job — either through one-shot import
-(`DATABASE_URL=... SHUTTER_ENCRYPTION_KEY=... pnpm --filter @shutter/control
-db:import-spaces <input.json>`, input format in
+(`go run ./cmd/control import-spaces <input.json>` with `DATABASE_URL` and
+`SHUTTER_ENCRYPTION_KEY` set; input format in
 `docs/runbooks/foundation-phase-2.md`) or through the admin application (see
 below). Mint Source Capabilities with `issueSourceCapability` from
 `@shutter/protocol`. A capability's `locator` origin must be allowed by the
@@ -88,8 +99,8 @@ curl -sS -H "Authorization: Bearer $ADMIN_API_TOKEN" \
 
 `apps/admin` is the operator interface, a TanStack Start app that calls
 Control's `/v1/admin` routes from its server. It needs no database. For UI
-work, run a Control that serves only the admin API over an in-memory registry
-and point the app at it:
+work, run the Node Control's development server, which serves only the admin
+API over an in-memory registry, and point the app at it:
 
 ```sh
 pnpm --filter @shutter/control dev:admin-api      # http://localhost:3200, seeded
@@ -124,34 +135,76 @@ the agent skill that goes with it.
 The video Executor needs `ffmpeg` on `PATH`; the PDF Executor also needs
 `poppler-utils`.
 
-### The Go Executors
+### The Go services
 
-`apps/executor-go` holds the Executors Railway runs
-([ADR 0035](./adr/0035-run-always-on-go-executors-that-release-page-cache.md)):
-a Go 1.27 module with no dependencies outside the standard library. They read
-the same variables as the Node Executors they replaced (`CONTROL_BASE_URL`,
-`EXECUTOR_ROLE_TOKEN`, the `S3_*` set, and `PORT`) and answer the same routes.
-The Node Executors above remain for local use and are not deployed.
+`apps/go` holds the services Railway runs at the origin: Control
+([ADR 0036](./adr/0036-run-control-as-a-go-service.md)) and the two Executors
+([ADR 0035](./adr/0035-run-always-on-go-executors-that-release-page-cache.md)).
+It is one Go 1.27 module whose only dependency outside the standard library is
+`pgx`, Control's Postgres driver. Each service reads the same variables as the
+Node service it replaced and answers the same routes.
 
 ```sh
-pnpm test:go                                             # the full check, in a container
-cd apps/executor-go && go test ./...                     # with a local Go toolchain
-docker build -f apps/executor-go/video.Dockerfile .      # the image Railway builds
+pnpm test:go                                    # the full check, in a container
+docker build -f apps/go/control.Dockerfile .    # the images Railway builds
+docker build -f apps/go/video.Dockerfile .
 ```
 
-Run with a local toolchain, a test that needs ffmpeg or poppler skips when the
-tool is missing, unless `SHUTTER_REQUIRE_MEDIA_TOOLS` is set. The object store
-test runs against a real S3-compatible store when `SHUTTER_TEST_S3_ENDPOINT`,
-`SHUTTER_TEST_S3_BUCKET`, `SHUTTER_TEST_S3_ACCESS_KEY_ID`, and
-`SHUTTER_TEST_S3_SECRET_ACCESS_KEY` are set.
+Control is one binary with five commands. Each reads its configuration from the
+environment, and none prints a value it read:
 
-The Go protocol tests read
-`apps/executor-go/internal/protocol/testdata/executor-port.json`, which
-`@shutter/testkit` generates from the TypeScript protocol. `pnpm test:node`
-fails when that file is stale; regenerate it and then make the Go tests pass:
+| Command | What it does | Needs |
+| --- | --- | --- |
+| `control serve` | Runs the service. The default when no command is given. | Whatever the features in use need; see [Configuration](#configuration). |
+| `control migrate` | Applies pending migrations and exits. Safe on every deploy. | `DATABASE_URL` |
+| `control import-spaces <file>` | Imports a registry document into an empty migrated database. One-shot. | `DATABASE_URL`, `SHUTTER_ENCRYPTION_KEY` |
+| `control check` | Reads every Space, Capability Key, and resolver credential the way the service would, writes nothing, and reports what it could not read. Exits non-zero on a failure. | `DATABASE_URL`, `SHUTTER_ENCRYPTION_KEY` |
+| `control predeploy` | Runs `migrate`, then `check`. Railway runs it before each deploy, so a release that cannot read the registry does not replace the running one. Skips the check when `SHUTTER_ENCRYPTION_KEY` is unset. | `DATABASE_URL` |
+
+With a local Go toolchain:
+
+```sh
+cd apps/go
+set -a; source ../../.env; set +a
+go run ./cmd/control migrate
+go run ./cmd/control                 # serve, on PORT or 3000
+go test ./...
+```
+
+Run that way, a test skips when what it needs is missing: one that needs ffmpeg
+or poppler unless `SHUTTER_REQUIRE_MEDIA_TOOLS` is set, and one that needs
+Postgres unless `SHUTTER_REQUIRE_DATABASE` is set. Give the database tests a
+server they may create databases on with `SHUTTER_TEST_DATABASE_URL` (for
+example `postgres://postgres:postgres@localhost:5432/postgres`); each test
+creates its own database, migrates it, and drops it. `pnpm test:go` sets all
+three, so nothing skips there. The object store test also runs against a real
+S3-compatible store when `SHUTTER_TEST_S3_ENDPOINT`, `SHUTTER_TEST_S3_BUCKET`,
+`SHUTTER_TEST_S3_ACCESS_KEY_ID`, and `SHUTTER_TEST_S3_SECRET_ACCESS_KEY` are
+set.
+
+The Go code is held to the TypeScript protocol by generated files, not by
+review. `@shutter/testkit` and the tests in `apps/control` compute the expected
+results with the TypeScript implementation and write them under the Go module's
+`testdata` directories: `executor-port.json`, `control-port.json`, and
+`admin-wire.json` in `internal/protocol`, and `node-vectors.json` in
+`internal/registry`. `pnpm test:node` fails when one is stale; regenerate them
+and then make the Go tests pass:
 
 ```sh
 UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node
+pnpm test:go
+```
+
+Two sets of files are copies, because a Go module cannot embed a file outside
+itself: the migrations in `apps/go/internal/database/migrations` (from
+`apps/control/drizzle`, where `pnpm --filter @shutter/control db:generate`
+writes them) and the favicons in `apps/go/internal/control/assets` (from
+`assets/`). `test/go-module.test.ts` fails when a copy differs and
+names the side to copy from. After generating a migration:
+
+```sh
+cp apps/control/drizzle/*.sql apps/go/internal/database/migrations/
+cp apps/control/drizzle/meta/_journal.json apps/go/internal/database/migrations/meta/
 ```
 
 ## Repository conventions
@@ -162,23 +215,25 @@ UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node
 - **Reviewed infrastructure.** Normal configuration tests guard the R2
   lifecycle rule, the seeded and unseeded Railway graphs, the Worker's R2
   binding, the pinned imgproxy image, the imgproxy SSRF guards and resource
-  bounds, the services' start commands, and `railpack.json`. The
-  [self-hosting runbook](./runbooks/self-hosting.md) covers deployment values.
-- **Railway builds.** Railway builds the Node services with Railpack, which
-  reads the root `railpack.json`. Its pnpm version must equal `packageManager`:
-  Railpack cannot read pnpm 12's lockfile, and without the pin a fresh service
-  falls back to pnpm 9 and fails its install. Each service starts its built
-  entrypoint with `node` from the repository root
-  (`node apps/control/dist/index.js`), never `pnpm … start`, so Node is PID 1
-  and receives SIGTERM itself. The `start` scripts remain for local use. The
-  reasoning and measurements are in
-  [research/railpack-images.md](./research/railpack-images.md). The
-  Executors are the exception: each builds from its Dockerfile in
-  `apps/executor-go` and starts the binary that Dockerfile installs.
+  bounds, the services' build, start, and pre-deploy commands, the variables
+  Control is given against the ones it reads, the Go images, and
+  `railpack.json`. The [self-hosting runbook](./runbooks/self-hosting.md)
+  covers deployment values.
+- **Railway builds.** Control and the Executors each build from a Dockerfile in
+  `apps/go` and start the binary it installs; Control's pre-deploy command is
+  the same binary with `predeploy`, which migrates and then checks that it can
+  read the registry. The admin application is the one service
+  Railway builds with Railpack, which reads the root `railpack.json`. Its pnpm
+  version must equal `packageManager`: Railpack cannot read pnpm 12's lockfile,
+  and without the pin a fresh service falls back to pnpm 9 and fails its
+  install. It starts its built entrypoint with `node` from the repository root,
+  never `pnpm … start`, so Node is PID 1 and receives SIGTERM itself. The
+  `start` scripts remain for local use. The reasoning and measurements are in
+  [research/railpack-images.md](./research/railpack-images.md).
 - **Versioned protocol.** URLs and capabilities carry an explicit `v1`, so
   incompatible drift fails closed rather than degrading. Cross-consumer
-  behavior is pinned by fixtures in `@shutter/testkit`, including the ones it
-  generates for the Go Executors.
+  behavior is pinned by fixtures in `@shutter/testkit`, including the ones
+  generated for the Go Control and Executors.
 - **Formatting and linting** are Biome (`pnpm format`) plus Oxlint running the
   local anti-slop plugin (`tools/oxlint/anti-slop/`, configured in
   `.oxlintrc.json`). The plugin rejects unparsed `unknown` inputs, `typeof`

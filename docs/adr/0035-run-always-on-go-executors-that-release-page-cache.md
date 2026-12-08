@@ -1,6 +1,6 @@
 # Run always-on Go Executors that release their page cache
 
-The video and PDF Executors are written in Go (`apps/executor-go`), built as one
+The video and PDF Executors are written in Go (`apps/go`), built as one
 static binary per kind beside ffmpeg and poppler. They run all the time instead
 of sleeping, and rest at 11 to 19 MB. They replaced the Node Executors in place:
 the same two Railway services, with the same names, private endpoints, and
@@ -72,7 +72,7 @@ error class name.
 The protocol is pinned across the two languages by fixtures. `@shutter/testkit`
 computes the expected fingerprints, normalized path prefixes, locator decisions,
 parsed claims, and sanitized events with the TypeScript protocol functions and
-writes them to `apps/executor-go/internal/protocol/testdata/executor-port.json`,
+writes them to `apps/go/internal/protocol/testdata/executor-port.json`,
 which the Go tests read. A vitest test fails when that file is stale, so a
 protocol change that reaches an Executor fails the TypeScript gate until the
 fixtures are regenerated, and then fails the Go tests until the port follows.

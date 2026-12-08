@@ -16,6 +16,9 @@ import {
 import { parseDeploymentInput } from "./deployment-input.ts";
 
 const nodePort = 8080;
+const controlPort = 8080;
+/** Where Control's Dockerfile installs its binary. */
+const controlBinary = "/usr/local/bin/control";
 const executorPort = 8080;
 /** Where both Executor Dockerfiles install their binary. */
 const executorBinary = "/usr/local/bin/executor";
@@ -161,54 +164,61 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
       }
     : {};
 
-  // The Node services build with Railpack and the repository's railpack.json.
-  // Pruning drops devDependencies from the image once the build is done; see
-  // docs/research/railpack-images.md for what it keeps.
-  const railpackEnv = { RAILPACK_PRUNE_DEPS: "true" };
-
+  // Control carries no Node or Railpack variable: it names its environment in
+  // logs from Railway's own RAILWAY_ENVIRONMENT_NAME, and a Dockerfile build
+  // reads neither.
   const controlEnv: ServiceEnv = {
     CLOUDFLARE_ZONE_ID: input.cloudflareZoneId,
     DATABASE_URL: Jobs.env.DATABASE_URL,
     EDGE_BASE_URL: `https://${input.edgeDomain}`,
     IMGPROXY_BASE_URL: `http://\${{Shutter-Imgproxy.RAILWAY_PRIVATE_DOMAIN}}:${imgproxyPort}`,
     IMGPROXY_ALLOWED_SOURCES: Imgproxy.env.IMGPROXY_ALLOWED_SOURCES,
-    NODE_ENV: "production",
     PDF_EXECUTOR_BASE_URL: `http://\${{Shutter-Executor-PDF.RAILWAY_PRIVATE_DOMAIN}}:${executorPort}`,
-    PORT: String(nodePort),
+    PORT: String(controlPort),
     VIDEO_EXECUTOR_BASE_URL: `http://\${{Shutter-Executor-Video.RAILWAY_PRIVATE_DOMAIN}}:${executorPort}`,
     ...controlSecretEnv,
     ...observabilityEnv,
     ...s3Env,
-    ...railpackEnv,
   };
 
-  // Every Node service runs its built entrypoint with `node` rather than
-  // `pnpm --filter … start`, from the repository root (Railpack's /app). Node is
-  // then PID 1 and receives Railway's SIGTERM itself, and no package-manager
-  // process stays resident beside it.
+  // Control is Go (docs/adr/0036), built from its own Dockerfile in the module
+  // it shares with the Executors. The binary is PID 1 and receives Railway's
+  // SIGTERM itself. The same binary migrates before each deploy; it records
+  // migrations in the table Drizzle's migrator uses, so the Node Control this
+  // service ran before can take the database back without a schema step.
   const Control = service("Shutter-Control", {
     source: repository,
     build: {
-      builder: "RAILPACK",
-      buildEnvironment: "V3",
-      buildCommand: "pnpm --filter @shutter/control... build",
-      watchPatterns: [
-        "/apps/control/**",
-        "/packages/admin-api/**",
-        "/packages/protocol/**",
-        ...workspaceWatchPatterns,
-      ],
+      builder: "DOCKERFILE",
+      dockerfilePath: "apps/go/control.Dockerfile",
+      watchPatterns: ["/apps/go/**"],
+      // Railway keeps a command that is merely left out, and this service ran
+      // the Node Control: clear its Railpack build command.
+      buildCommand: null,
     },
-    start: "node apps/control/dist/index.js",
-    preDeploy: "node apps/control/dist/migrate.js",
+    // Both commands name the binary, so the Node commands this service had
+    // cannot survive in their place. `predeploy` migrates and then reads the
+    // whole registry without writing; if it cannot, the deploy fails and the
+    // release that is running keeps serving.
+    start: `${controlBinary} serve`,
+    preDeploy: `${controlBinary} predeploy`,
     replicas: { [input.railwayRegion]: 1 },
     healthcheck: "/healthz",
     healthcheckTimeout: 30,
     deploy: { drainingSeconds: 15 },
     networking: { privateNetworkEndpoint: "shutter-control" },
-    domains: [{ domain: input.controlDomain, port: nodePort }],
+    domains: [{ domain: input.controlDomain, port: controlPort }],
     env: controlEnv,
   });
+
+  // The admin application is the one Node service. It builds with Railpack and
+  // the repository's railpack.json; pruning drops devDependencies from the
+  // image once the build is done (docs/research/railpack-images.md says what it
+  // keeps). It runs its built entrypoint with `node` rather than
+  // `pnpm --filter … start`, from the repository root (Railpack's /app), so Node
+  // is PID 1, receives Railway's SIGTERM itself, and no package-manager process
+  // stays resident beside it.
+  const railpackEnv = { RAILPACK_PRUNE_DEPS: "true" };
 
   // The admin application holds two secrets: its operator login, and Control's
   // admin credential, which it reads from Control's own variable so the two
@@ -239,7 +249,7 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
     domains: [{ domain: input.adminDomain, port: nodePort }],
     env: {
       ADMIN_TRUST_PROXY_HEADERS: "true",
-      CONTROL_BASE_URL: `http://\${{Shutter-Control.RAILWAY_PRIVATE_DOMAIN}}:${nodePort}`,
+      CONTROL_BASE_URL: `http://\${{Shutter-Control.RAILWAY_PRIVATE_DOMAIN}}:${controlPort}`,
       NODE_ENV: "production",
       PORT: String(nodePort),
       ...adminSecretEnv,
@@ -254,7 +264,7 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
   const executor = (kind: "pdf" | "video") => {
     const { name, roleToken } = executors[kind];
     const env: ServiceEnv = {
-      CONTROL_BASE_URL: `http://\${{Shutter-Control.RAILWAY_PRIVATE_DOMAIN}}:${nodePort}`,
+      CONTROL_BASE_URL: `http://\${{Shutter-Control.RAILWAY_PRIVATE_DOMAIN}}:${controlPort}`,
       PORT: String(executorPort),
       ...s3Env,
     };
@@ -264,8 +274,8 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
       source: repository,
       build: {
         builder: "DOCKERFILE",
-        dockerfilePath: `apps/executor-go/${kind}.Dockerfile`,
-        watchPatterns: ["/apps/executor-go/**"],
+        dockerfilePath: `apps/go/${kind}.Dockerfile`,
+        watchPatterns: ["/apps/go/**"],
         // Railway keeps a command that is merely left out, and these services
         // ran the Node Executors: clear their Railpack build command.
         buildCommand: null,
