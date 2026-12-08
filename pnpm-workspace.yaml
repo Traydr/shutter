@@ -1,18 +1,24 @@
 minimumReleaseAge: 1440
-allowBuilds:
-  '@railway/cli': true
-  cpu-features: false
-  esbuild: true
-  protobufjs: false
-  sharp: true
-  ssh2: false
-  workerd: true
+permissions:
+  '@railway/cli':
+    build: true
+  '@tanstack/react-router':
+    skills: false
+  '@tanstack/react-start':
+    skills: false
+  cpu-features:
+    build: false
+  esbuild:
+    build: true
+  protobufjs:
+    build: false
+  sharp:
+    build: true
+  ssh2:
+    build: false
+  workerd:
+    build: true
 packages:
   - "apps/*"
   - "packages/*"
   - "assets"
-permissions:
-  "@tanstack/react-router":
-    skills: false
-  "@tanstack/react-start":
-    skills: false

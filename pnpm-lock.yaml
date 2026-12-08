@@ -334,9 +334,6 @@ importers:
       '@opentelemetry/api':
         specifier: 1.10.0
         version: 1.10.0
-      '@opentelemetry/api-logs':
-        specifier: 0.223.0
-        version: 0.223.0
       '@opentelemetry/exporter-logs-otlp-http':
         specifier: 0.302.0
         version: 0.302.0(@opentelemetry/api@1.10.0)
@@ -1736,10 +1733,6 @@ packages:
   '@oozcitak/util@11.0.3':
     resolution: {integrity: sha512-nxY0IuSe1WK4Ag5wGx1+fZBQyV2auhuL6ffac97QezSsGHe72T17d84mCXtxguu2eKRR9B8xXt2wp9uiziZMVw==}
     engines: {node: '>=20.0'}
-
-  '@opentelemetry/api-logs@0.223.0':
-    resolution: {integrity: sha512-Oepm6etVPFCn0VWB1t833iOTgz1eYBDUPxcrOR/XvwzD1+Ag9VzSPSrrKAFNJ/haatj+8CXbG47pZXvdNQKDJw==}
-    engines: {node: '>=8.0.0'}
 
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
@@ -5038,10 +5031,6 @@ snapshots:
       '@oozcitak/util': 11.0.3
 
   '@oozcitak/util@11.0.3': {}
-
-  '@opentelemetry/api-logs@0.223.0':
-    dependencies:
-      '@opentelemetry/api': 1.10.0
 
   '@opentelemetry/api@1.10.0': {}
 
