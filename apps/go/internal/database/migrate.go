@@ -21,30 +21,19 @@ import (
 //go:embed migrations/*.sql
 var migrationFiles embed.FS
 
-// newProvider builds a goose provider that holds a Postgres advisory lock while
-// it works, so two deploys migrating at once take turns.
-func newProvider(db *sql.DB, files fs.FS, options ...goose.ProviderOption) (*goose.Provider, error) {
-	locker, err := lock.NewPostgresSessionLocker()
-	if err != nil {
-		return nil, err
-	}
-
-	return goose.NewProvider(goose.DialectPostgres, db, files, append(options, goose.WithSessionLocker(locker))...)
-}
-
 // migrate applies every migration the database has not recorded and returns
-// one line for each thing it did.
+// one line for each. It holds a Postgres advisory lock while it works, so two
+// deploys migrating at once take turns.
 func migrate(ctx context.Context, db *sql.DB) ([]string, error) {
-	done, err := adoptDrizzle(ctx, db)
-	if err != nil {
-		return nil, err
-	}
-
 	files, err := fs.Sub(migrationFiles, "migrations")
 	if err != nil {
 		return nil, err
 	}
-	provider, err := newProvider(db, files)
+	locker, err := lock.NewPostgresSessionLocker()
+	if err != nil {
+		return nil, err
+	}
+	provider, err := goose.NewProvider(goose.DialectPostgres, db, files, goose.WithSessionLocker(locker))
 	if err != nil {
 		return nil, err
 	}
@@ -53,16 +42,17 @@ func migrate(ctx context.Context, db *sql.DB) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, result := range results {
-		done = append(done, "applied "+path.Base(result.Source.Path))
+	done := make([]string, len(results))
+	for index, result := range results {
+		done[index] = "applied " + path.Base(result.Source.Path)
 	}
 
 	return done, nil
 }
 
 // MigrateURL connects, brings the schema up to date, and disconnects. It is
-// safe to run on every deploy. It returns one line for each thing it did,
-// which is empty when the schema was already current.
+// safe to run on every deploy. It returns one line for each migration it
+// applied, which is none when the schema was already current.
 func MigrateURL(ctx context.Context, connectionString string) ([]string, error) {
 	config, err := pgx.ParseConfig(connectionString)
 	if err != nil {

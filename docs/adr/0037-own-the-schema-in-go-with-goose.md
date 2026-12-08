@@ -43,19 +43,20 @@ resolvers into templates, are not carried: every database has been through
 them.
 
 A database that Drizzle migrated already has everything the baseline creates,
-so `migrate` adopts it instead of building it. When
-`drizzle.__drizzle_migrations` exists, `migrate` checks that it holds exactly
-the six migrations, records the baseline as applied, and drops the `drizzle`
-schema, all in one transaction. Any other Drizzle record is refused, and the
-only thing left behind is goose's empty version table. On
-Railway that fails the pre-deploy command, and the running release keeps
-serving. A test builds a database from the six Drizzle files, adopts it, and
-compares it with a newly built one: columns in order, constraints, indexes,
-triggers, functions, sequences, and seeded rows must be identical.
+so the release that introduced goose (commit `0ae68f0`) adopted it instead of
+building it. When `drizzle.__drizzle_migrations` existed, its `migrate` checked
+that the table held exactly the six migrations, recorded the baseline as
+applied, and dropped the `drizzle` schema, all in one transaction. It refused
+any other Drizzle record, which on Railway fails the pre-deploy command and
+leaves the running release serving. A test built a database from the six
+Drizzle files, adopted it, and compared it with a newly built one: columns in
+order, constraints, indexes, triggers, functions, sequences, and seeded rows
+had to be identical.
 
-The adoption exists for one deploy. `apps/go/internal/database/adopt.go`, its
-test, and the Drizzle files under `testdata` are deleted once production has
-been through it, which leaves goose and plain SQL.
+The adoption existed for that one release. Production went through it, and the
+code, its test, and the Drizzle files it was tested against were then deleted,
+which leaves goose and plain SQL. A database still on Drizzle's record has to
+be deployed with that release once before any later one.
 
 ## Consequences
 
@@ -89,7 +90,7 @@ promise about a rollback that will not happen.
 **Run the cutover by hand against production.** One SQL session could have
 created goose's table and dropped Drizzle's. It would have been unreviewed,
 untested, and unrepeatable for any other database, where the adoption in the
-binary is covered by a test and fails closed.
+binary was covered by a test and failed closed.
 
 **Keep the six Drizzle files as goose migrations 1 to 6.** It preserves
 history that no database needs to replay and carries Drizzle's statement
