@@ -1,0 +1,1563 @@
+{
+  "encryption": {
+    "masterKey": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "masterKeySpellings": [
+      {
+        "value": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "accepted": true,
+        "opens": true
+      },
+      {
+        "value": "000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F",
+        "accepted": true,
+        "opens": true
+      },
+      {
+        "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "accepted": true,
+        "opens": true
+      },
+      {
+        "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh9",
+        "accepted": true,
+        "opens": true
+      },
+      {
+        "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "accepted": false,
+        "opens": false
+      },
+      {
+        "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "accepted": false,
+        "opens": false
+      },
+      {
+        "value": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+        "accepted": false,
+        "opens": false
+      },
+      {
+        "value": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f00",
+        "accepted": false,
+        "opens": false
+      },
+      {
+        "value": "too-short",
+        "accepted": false,
+        "opens": false
+      },
+      {
+        "value": "",
+        "accepted": false,
+        "opens": false
+      }
+    ],
+    "envelopes": [
+      {
+        "name": "a Capability Key",
+        "spaceId": "example-private",
+        "scope": "key-1",
+        "capabilityKey": true,
+        "plaintext": "__79_Pv6-fj39vX08_Lx8O_u7ezr6uno5-bl5OPi4eA",
+        "sealed": {
+          "nonce": "AQEBAQEBAQEBAQEB",
+          "ciphertext": "iD0YyZN_kZ4jopLs65WjKCSAYjd6af80FD3iCH7rH9Gy9NkulLLtxMrpnmHDcj6L"
+        }
+      },
+      {
+        "name": "a resolver credential",
+        "spaceId": "example-public",
+        "scope": "resolver:media:AKIA1",
+        "capabilityKey": false,
+        "plaintext": "czNjcjN0Lys9",
+        "sealed": {
+          "nonce": "AgICAgICAgICAgIC",
+          "ciphertext": "6Bt6yYqtHnD2QNS_g9LYCB5U8mUn56PFzQ"
+        }
+      },
+      {
+        "name": "a secret with characters outside ASCII",
+        "spaceId": "example-public",
+        "scope": "resolver:media:AKIA+/=._-",
+        "capabilityKey": false,
+        "plaintext": "Y2zDqSBzZWNyw6h0ZSDwn5SR",
+        "sealed": {
+          "nonce": "AwMDAwMDAwMDAwMD",
+          "ciphertext": "jSf_fyvhN3Wsnq4KqIqkmI7HzZEM5SjoP6wo34mHmiwCPg"
+        }
+      },
+      {
+        "name": "a one-byte secret",
+        "spaceId": "s",
+        "scope": "resolver:r:A",
+        "capabilityKey": false,
+        "plaintext": "eA",
+        "sealed": {
+          "nonce": "BAQEBAQEBAQEBAQE",
+          "ciphertext": "HGcHiAqMtrfYAuyr_DU2prE"
+        }
+      }
+    ]
+  },
+  "apiTokens": [
+    {
+      "token": "shutter_api_AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "wellFormed": true,
+      "hash": "7cd15065bb796d74670c1f7117197d1f9f223e81658b3be6553f6f82fa5eb08f",
+      "displayPrefix": "shutter_api_AAEC"
+    },
+    {
+      "token": "test_api_token_abcdefghijklmnopqrstuvwxyz0123456789",
+      "wellFormed": true,
+      "hash": "2d836bfd92f9b83eab527b8ae471ef678b1c7d9eb8781ae6171d53bebcc6baf2",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "short",
+      "wellFormed": false,
+      "hash": "f9b0078b5df596d2ea19010c001bbd009e651de2c57e8fb7e355f31eb9d3f739",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "wellFormed": false,
+      "hash": "0f46e4b0802fee6fed599682a16287d0397699cfd742025482c086a70979e56a",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "wellFormed": true,
+      "hash": "c62e4615bd39e222572f3a1bf7c2132ea1e65b17ec805047bd6b2842c593493f",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "wellFormed": true,
+      "hash": "85e62acd750c4eb56b7b6a1d66dca5bfaac5f062608a1a893410d0288936c09a",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "wellFormed": false,
+      "hash": "15eb95a462ee20bd91a415ae2d4aed341288186ddaa2b37908f7d592f0c3f85f",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "latin1-éééééééééééééééééééééééééééééé",
+      "wellFormed": true,
+      "hash": "8d62fe92535ae2157d5bf5c8af74f9c652122a6850d99328482ace8c38ebd19d",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "wellFormed": true,
+      "hash": "e1e2db96ab0de4009a27bbf9aa2e715a3f2549f77e232dc43ff6a192662ed5e0",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "wellFormed": false,
+      "hash": "6cdc133ca65d6c19f4d46c190256aa4f58861302e3184b745ab8fc56356d23c8",
+      "displayPrefix": "supplied-token"
+    },
+    {
+      "token": "shutter_api_abc😀yyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "wellFormed": true,
+      "hash": "05af701416a71308654772fb7c85f49830f19629a09e483382b46426fbb5b0f4",
+      "displayPrefix": "shutter_api_abc\ud83d"
+    },
+    {
+      "token": "shutter_api_ab",
+      "wellFormed": false,
+      "hash": "88aa4a7421573aeba25a5230ba58f7325ae82632580955d27df9ebc2ccd20f66",
+      "displayPrefix": "shutter_api_ab"
+    },
+    {
+      "token": "SHUTTER_API_zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "wellFormed": true,
+      "hash": "5f5e2c3ba0a3aefb2c4193da60745bcf5682adb286f9e961e73f1cd50210ac54",
+      "displayPrefix": "supplied-token"
+    }
+  ],
+  "labels": [
+    {
+      "label": "application",
+      "trimmed": "application",
+      "accepted": true
+    },
+    {
+      "label": "  application \t\n",
+      "trimmed": "application",
+      "accepted": true
+    },
+    {
+      "label": " ﻿cutover 　",
+      "trimmed": "cutover",
+      "accepted": true
+    },
+    {
+      "label": "​zero-width-space-stays​",
+      "trimmed": "​zero-width-space-stays​",
+      "accepted": true
+    },
+    {
+      "label": "next-line-stays",
+      "trimmed": "next-line-stays",
+      "accepted": true
+    },
+    {
+      "label": "᠎mongolian-vowel-separator-stays",
+      "trimmed": "᠎mongolian-vowel-separator-stays",
+      "accepted": true
+    },
+    {
+      "label": "     line-and-space-separators  ",
+      "trimmed": "line-and-space-separators",
+      "accepted": true
+    },
+    {
+      "label": "",
+      "trimmed": "",
+      "accepted": false
+    },
+    {
+      "label": " \t  ",
+      "trimmed": "",
+      "accepted": false
+    },
+    {
+      "label": "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "trimmed": "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "accepted": true
+    },
+    {
+      "label": "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "trimmed": "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "accepted": false
+    },
+    {
+      "label": " lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "trimmed": "lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "accepted": true
+    },
+    {
+      "label": " llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "trimmed": "llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll",
+      "accepted": false
+    },
+    {
+      "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "trimmed": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "accepted": true
+    },
+    {
+      "label": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "trimmed": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "accepted": false
+    }
+  ],
+  "keyIds": [
+    {
+      "keyId": "key-1",
+      "valid": true
+    },
+    {
+      "keyId": "K_2",
+      "valid": true
+    },
+    {
+      "keyId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": true
+    },
+    {
+      "keyId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "valid": false
+    },
+    {
+      "keyId": "",
+      "valid": false
+    },
+    {
+      "keyId": "not valid!",
+      "valid": false
+    },
+    {
+      "keyId": "clé",
+      "valid": false
+    },
+    {
+      "keyId": "a.b",
+      "valid": false
+    }
+  ],
+  "credentialPlans": [
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": "secret"
+        }
+      ],
+      "error": null,
+      "sealed": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1"
+        }
+      ],
+      "kept": [
+        "archive"
+      ]
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": "secret"
+        },
+        {
+          "resolverId": "archive",
+          "accessKeyId": "AKIA_-/+=.2",
+          "secretAccessKey": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+        }
+      ],
+      "error": null,
+      "sealed": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1"
+        },
+        {
+          "resolverId": "archive",
+          "accessKeyId": "AKIA_-/+=.2"
+        }
+      ],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "archive",
+          "accessKeyId": "AKIA2",
+          "secretAccessKey": "🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑"
+        },
+        {
+          "resolverId": "media",
+          "accessKeyId": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "secretAccessKey": "x"
+        }
+      ],
+      "error": null,
+      "sealed": [
+        {
+          "resolverId": "archive",
+          "accessKeyId": "AKIA2"
+        },
+        {
+          "resolverId": "media",
+          "accessKeyId": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      ],
+      "kept": []
+    },
+    {
+      "supplied": [],
+      "error": "resolver media needs an S3 credential",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "files",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": "secret"
+        }
+      ],
+      "error": "resolver files takes no credential",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "unknown",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": "secret"
+        }
+      ],
+      "error": "resolver unknown takes no credential",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "",
+          "secretAccessKey": "secret"
+        }
+      ],
+      "error": "an S3 access key ID is not valid",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "secretAccessKey": "secret"
+        }
+      ],
+      "error": "an S3 access key ID is not valid",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA 1",
+          "secretAccessKey": "secret"
+        }
+      ],
+      "error": "an S3 access key ID is not valid",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": ""
+        }
+      ],
+      "error": "an S3 secret access key is not valid",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+        }
+      ],
+      "error": "an S3 secret access key is not valid",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": "🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑🔑"
+        }
+      ],
+      "error": "an S3 secret access key is not valid",
+      "sealed": [],
+      "kept": []
+    },
+    {
+      "supplied": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA1",
+          "secretAccessKey": "first"
+        },
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA2",
+          "secretAccessKey": "second"
+        },
+        {
+          "resolverId": "archive",
+          "accessKeyId": "AKIA3",
+          "secretAccessKey": "third"
+        }
+      ],
+      "error": null,
+      "sealed": [
+        {
+          "resolverId": "media",
+          "accessKeyId": "AKIA2"
+        },
+        {
+          "resolverId": "archive",
+          "accessKeyId": "AKIA3"
+        }
+      ],
+      "kept": []
+    }
+  ],
+  "importDocuments": [
+    {
+      "name": "a complete import",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [
+              {
+                "label": "cutover",
+                "token": "sht_v1_0123456789abcdefghijklmnopqrstuvwxyzABCDE"
+              }
+            ],
+            "capabilityKeys": [
+              {
+                "keyId": "cutover-key",
+                "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+              }
+            ]
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "a hex Capability Key",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [
+              {
+                "keyId": "k",
+                "key": "abababababababababababababababababababababababababababababababab"
+              }
+            ]
+          }
+        ]
+      },
+      "error": null
+    },
+    {
+      "name": "an unknown top-level field",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [],
+        "secret": "not allowed"
+      },
+      "error": "registry import has unexpected fields"
+    },
+    {
+      "name": "no Spaces",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": []
+      },
+      "error": "registry import is not v1"
+    },
+    {
+      "name": "another version",
+      "document": {
+        "schemaVersion": "v2",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "registry import is not v1"
+    },
+    {
+      "name": "no version",
+      "document": {
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "registry import is not v1"
+    },
+    {
+      "name": "an array",
+      "document": [],
+      "error": "registry import has unexpected fields"
+    },
+    {
+      "name": "null",
+      "document": null,
+      "error": "registry import has unexpected fields"
+    },
+    {
+      "name": "Spaces that are not a list",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": {}
+      },
+      "error": "Invalid input: expected array, received object"
+    },
+    {
+      "name": "no Spaces field",
+      "document": {
+        "schemaVersion": "v1"
+      },
+      "error": "Invalid input: expected array, received undefined"
+    },
+    {
+      "name": "a Space that is not an object",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          "one"
+        ]
+      },
+      "error": "spaces[] has unexpected fields"
+    },
+    {
+      "name": "an unknown Space field",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [],
+            "token": "x"
+          }
+        ]
+      },
+      "error": "spaces[] has unexpected fields"
+    },
+    {
+      "name": "a Space without tokens",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Invalid input: expected array, received undefined"
+    },
+    {
+      "name": "an unknown policy field",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": [],
+              "secret": "x"
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Space policy contains missing or unknown fields"
+    },
+    {
+      "name": "an unknown origin rule field",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com",
+                  "token": "x"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "allowedSourceOrigins[] contains missing or unknown fields"
+    },
+    {
+      "name": "an unknown resolver field",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": [
+                {
+                  "id": "files",
+                  "type": "template",
+                  "url": "https://sources.example.com/{file}",
+                  "placeholders": {
+                    "file": {}
+                  },
+                  "secretAccessKey": "x"
+                }
+              ]
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "resolvers[] contains missing or unknown fields"
+    },
+    {
+      "name": "an unknown placeholder field ahead of its resolver's",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": [
+                {
+                  "id": "files",
+                  "type": "template",
+                  "url": "https://sources.example.com/{file}",
+                  "placeholders": {
+                    "file": {
+                      "secret": "x"
+                    }
+                  },
+                  "secretAccessKey": "x"
+                }
+              ]
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "resolvers[].placeholders[] contains unknown fields"
+    },
+    {
+      "name": "an s3 resolver carrying a credential",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://objects.example.test"
+                }
+              ],
+              "resolvers": [
+                {
+                  "id": "media",
+                  "type": "s3",
+                  "endpoint": "https://objects.example.test",
+                  "region": "auto",
+                  "bucket": "example-bucket",
+                  "pathStyle": true,
+                  "keyTemplate": "{key}",
+                  "accessKeyId": "AKIA"
+                }
+              ]
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "resolvers[] contains missing or unknown fields"
+    },
+    {
+      "name": "an unknown field on a resolver of no known kind",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": [
+                {
+                  "id": "x",
+                  "type": "ftp",
+                  "secret": "x"
+                }
+              ]
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "resolvers[].type is not supported"
+    },
+    {
+      "name": "an unknown token field",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [
+              {
+                "label": "a",
+                "token": "b",
+                "hash": "c"
+              }
+            ],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Unrecognized key: \"hash\""
+    },
+    {
+      "name": "two unknown token fields",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [
+              {
+                "1": "d",
+                "label": "a",
+                "token": "b",
+                "hash": "c"
+              }
+            ],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Unrecognized keys: \"1\", \"hash\""
+    },
+    {
+      "name": "an unknown key field",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [
+              {
+                "keyId": "k",
+                "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+                "note": 1
+              }
+            ]
+          }
+        ]
+      },
+      "error": "capabilityKeys[] has unexpected fields"
+    },
+    {
+      "name": "an unknown field after earlier defects",
+      "document": {
+        "schemaVersion": "v2",
+        "spaces": [
+          {
+            "policy": {
+              "id": "One",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [
+              {
+                "label": 1,
+                "token": "b"
+              }
+            ],
+            "capabilityKeys": [
+              {
+                "keyId": "k",
+                "key": "AAEC",
+                "note": 1
+              }
+            ]
+          }
+        ]
+      },
+      "error": "capabilityKeys[] has unexpected fields"
+    },
+    {
+      "name": "unknown fields in two Spaces",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [
+              {
+                "keyId": "k",
+                "key": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+                "note": 1
+              }
+            ]
+          },
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [],
+            "token": "x"
+          }
+        ]
+      },
+      "error": "capabilityKeys[] has unexpected fields"
+    },
+    {
+      "name": "a key that is not 32 bytes",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [
+              {
+                "keyId": "k",
+                "key": "AAEC"
+              }
+            ]
+          }
+        ]
+      },
+      "error": "capabilityKeys[] is invalid"
+    },
+    {
+      "name": "a key that is not base64url",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [
+              {
+                "keyId": "k",
+                "key": "not a key!"
+              }
+            ]
+          }
+        ]
+      },
+      "error": "capabilityKeys[] is invalid"
+    },
+    {
+      "name": "a key identifier that is not text",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": [
+              {
+                "keyId": 1,
+                "key": "AAEC"
+              }
+            ]
+          }
+        ]
+      },
+      "error": "Invalid input: expected string, received number"
+    },
+    {
+      "name": "a token label that is not text",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [
+              {
+                "label": 1,
+                "token": "b"
+              }
+            ],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Invalid input: expected string, received number"
+    },
+    {
+      "name": "a token without its token",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [
+              {
+                "label": "a"
+              }
+            ],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Invalid input: expected string, received undefined"
+    },
+    {
+      "name": "tokens that are not a list",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": "x",
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Invalid input: expected array, received string"
+    },
+    {
+      "name": "an invalid policy",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "One"
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "id must be a lowercase identifier"
+    },
+    {
+      "name": "a policy that is not an object",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": "one",
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "Space policy contains missing or unknown fields"
+    },
+    {
+      "name": "repeated Space IDs",
+      "document": {
+        "schemaVersion": "v1",
+        "spaces": [
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          },
+          {
+            "policy": {
+              "id": "one",
+              "routeClass": "private",
+              "qualities": [
+                75
+              ],
+              "defaultQuality": 75,
+              "allowedSourceOrigins": [
+                {
+                  "origin": "https://sources.example.com"
+                }
+              ],
+              "resolvers": []
+            },
+            "apiTokens": [],
+            "capabilityKeys": []
+          }
+        ]
+      },
+      "error": "registry import Space IDs must be unique"
+    }
+  ],
+  "ledger": {
+    "times": {
+      "created": "2026-08-11T12:00:00.000Z",
+      "edited": "2026-08-11T12:05:00.123Z",
+      "retired": "2026-08-11T12:10:00.456Z"
+    },
+    "token": "test_api_token_abcdefghijklmnopqrstuvwxyz0123456789",
+    "dumpSql": "select json_build_object(\n  'metadata', (select json_agg(json_build_object('id', m.id, 'generation', m.generation,\n      'updated_at', (extract(epoch from m.updated_at) * 1000)::bigint) order by m.id)\n    from space_registry_metadata m),\n  'spaces', (select json_agg(json_build_object('id', s.id, 'space_id', s.space_id,\n      'route_class', s.route_class, 'status', s.status, 'qualities', s.qualities,\n      'default_quality', s.default_quality,\n      'created_at', (extract(epoch from s.created_at) * 1000)::bigint,\n      'updated_at', (extract(epoch from s.updated_at) * 1000)::bigint,\n      'decommissioned_at', (extract(epoch from s.decommissioned_at) * 1000)::bigint) order by s.id)\n    from spaces s),\n  'origins', (select json_agg(json_build_object('id', o.id, 'space', o.space_id,\n      'origin', o.origin, 'path_prefix', o.path_prefix) order by o.id)\n    from space_source_origins o),\n  'resolvers', (select json_agg(json_build_object('id', r.id, 'space', r.space_id,\n      'resolver_id', r.resolver_id, 'resolver_type', r.resolver_type, 'config', r.config,\n      'credential_access_key_id', r.credential_access_key_id,\n      'nonce_length', length(r.sealed_credential_nonce),\n      'credential_length', length(r.sealed_credential),\n      'credential_updated_at', (extract(epoch from r.credential_updated_at) * 1000)::bigint)\n      order by r.id)\n    from space_resolvers r),\n  'tokens', (select json_agg(json_build_object('id', t.id, 'space', t.space_id,\n      'label', t.label, 'token_hash', t.token_hash, 'display_prefix', t.display_prefix,\n      'created_at', (extract(epoch from t.created_at) * 1000)::bigint,\n      'last_used_at', (extract(epoch from t.last_used_at) * 1000)::bigint,\n      'revoked_at', (extract(epoch from t.revoked_at) * 1000)::bigint) order by t.id)\n    from space_api_tokens t),\n  'keys', (select json_agg(json_build_object('id', k.id, 'space', k.space_id,\n      'key_id', k.key_id, 'nonce_length', length(k.sealed_nonce),\n      'key_length', length(k.sealed_key),\n      'accepted_at', (extract(epoch from k.accepted_at) * 1000)::bigint,\n      'disabled_at', (extract(epoch from k.disabled_at) * 1000)::bigint) order by k.id)\n    from space_capability_keys k)\n)::text as dump",
+    "dump": {
+      "tokens": [
+        {
+          "id": 1,
+          "space": 1,
+          "label": "application",
+          "token_hash": "2d836bfd92f9b83eab527b8ae471ef678b1c7d9eb8781ae6171d53bebcc6baf2",
+          "display_prefix": "supplied-token",
+          "created_at": 1786449600000,
+          "last_used_at": 1786449900123,
+          "revoked_at": 1786450200456
+        },
+        {
+          "id": 2,
+          "space": 1,
+          "label": "generated",
+          "token_hash": "<random>",
+          "display_prefix": "<random>",
+          "created_at": 1786449600000,
+          "last_used_at": null,
+          "revoked_at": null
+        }
+      ],
+      "metadata": [
+        {
+          "id": 1,
+          "generation": 12,
+          "updated_at": 1786450200456
+        }
+      ],
+      "spaces": [
+        {
+          "id": 1,
+          "space_id": "ledger-public",
+          "route_class": "public",
+          "status": "active",
+          "qualities": [
+            50,
+            75
+          ],
+          "default_quality": 50,
+          "created_at": 1786449600000,
+          "updated_at": 1786449900123,
+          "decommissioned_at": null
+        },
+        {
+          "id": 2,
+          "space_id": "ledger-private",
+          "route_class": "private",
+          "status": "decommissioned",
+          "qualities": [
+            80
+          ],
+          "default_quality": 80,
+          "created_at": 1786450200456,
+          "updated_at": 1786450200456,
+          "decommissioned_at": 1786450200456
+        }
+      ],
+      "origins": [
+        {
+          "id": 13,
+          "space": 1,
+          "origin": "https://sources.example.com",
+          "path_prefix": "/media"
+        },
+        {
+          "id": 14,
+          "space": 1,
+          "origin": "https://eu.cdn.example.com",
+          "path_prefix": "/"
+        },
+        {
+          "id": 15,
+          "space": 1,
+          "origin": "https://us.cdn.example.com",
+          "path_prefix": "/"
+        },
+        {
+          "id": 16,
+          "space": 1,
+          "origin": "https://objects.example.test",
+          "path_prefix": "/example-bucket"
+        },
+        {
+          "id": 17,
+          "space": 2,
+          "origin": "https://private.example.com",
+          "path_prefix": "/"
+        }
+      ],
+      "resolvers": [
+        {
+          "id": 7,
+          "space": 1,
+          "resolver_id": "media",
+          "resolver_type": "s3",
+          "config": {
+            "bucket": "example-bucket",
+            "region": "auto",
+            "endpoint": "https://objects.example.test",
+            "pathStyle": true,
+            "keyTemplate": "originals/{key}"
+          },
+          "credential_access_key_id": "AKIA1",
+          "nonce_length": 16,
+          "credential_length": 30,
+          "credential_updated_at": 1786449600000
+        },
+        {
+          "id": 8,
+          "space": 1,
+          "resolver_id": "cdn",
+          "resolver_type": "template",
+          "config": {
+            "url": "https://{region}.cdn.example.com/{file}",
+            "placeholders": {
+              "file": {},
+              "region": {
+                "allowed": [
+                  "us",
+                  "eu"
+                ]
+              }
+            }
+          },
+          "credential_access_key_id": null,
+          "nonce_length": null,
+          "credential_length": null,
+          "credential_updated_at": null
+        },
+        {
+          "id": 9,
+          "space": 1,
+          "resolver_id": "archive",
+          "resolver_type": "s3",
+          "config": {
+            "bucket": "example-bucket",
+            "region": "eu-central-1",
+            "endpoint": "https://objects.example.test",
+            "pathStyle": true,
+            "keyTemplate": "archive/{year}/{key}"
+          },
+          "credential_access_key_id": "AKIA2",
+          "nonce_length": 16,
+          "credential_length": 34,
+          "credential_updated_at": 1786449900123
+        }
+      ],
+      "keys": [
+        {
+          "id": 1,
+          "space": 1,
+          "key_id": "key-1",
+          "nonce_length": 16,
+          "key_length": 64,
+          "accepted_at": 1786449600000,
+          "disabled_at": 1786450200456
+        },
+        {
+          "id": 2,
+          "space": 1,
+          "key_id": "key-2",
+          "nonce_length": 16,
+          "key_length": 64,
+          "accepted_at": 1786449600000,
+          "disabled_at": null
+        }
+      ]
+    }
+  }
+}

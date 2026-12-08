@@ -152,26 +152,108 @@ describe("deployment configuration", () => {
     expect(control.variables.ADMIN_BOOTSTRAP_TOKEN).toBeUndefined();
   });
 
-  it("starts each Node service's built entrypoint with node, from a pruned image", () => {
-    const project = projectFor({ ...commonEnvironment });
-    const startCommands = {
-      "Shutter-Control": "node apps/control/dist/index.js",
-      "Shutter-Admin": "env -u CI node apps/admin/.output/server/index.mjs",
-    };
+  it("starts the admin application's built entrypoint with node, from a pruned image", () => {
+    const admin = service(projectFor({ ...commonEnvironment }), "Shutter-Admin");
 
-    for (const [name, startCommand] of Object.entries(startCommands)) {
-      const resource = service(project, name);
+    expect(admin.deploy?.startCommand).toBe("env -u CI node apps/admin/.output/server/index.mjs");
+    expect(admin.variables.RAILPACK_PRUNE_DEPS).toMatchObject({ type: "literal", value: "true" });
+  });
 
-      expect(resource.deploy?.startCommand).toBe(startCommand);
-      expect(resource.variables.RAILPACK_PRUNE_DEPS).toMatchObject({
-        type: "literal",
-        value: "true",
-      });
-    }
+  it("runs the Go Control from its Dockerfile and migrates and checks before each deploy", () => {
+    const project = projectFor({ ...commonEnvironment, SHUTTER_SECRETS_SEEDED: "true" });
+    const control = service(project, "Shutter-Control");
 
-    expect(service(project, "Shutter-Control").deploy?.preDeployCommand).toEqual([
-      "node apps/control/dist/migrate.js",
+    // This service ran the Node Control: the null clears its Railpack build
+    // command, and both commands replace their `node` ones with the binary
+    // the Dockerfile installs.
+    expect(control.build).toEqual({
+      builder: "DOCKERFILE",
+      dockerfilePath: "apps/go/control.Dockerfile",
+      watchPatterns: ["/apps/go/**"],
+      buildCommand: null,
+    });
+    expect(control.deploy).toEqual({
+      drainingSeconds: 15,
+      startCommand: "/usr/local/bin/control serve",
+      preDeployCommand: ["/usr/local/bin/control predeploy"],
+      healthcheckPath: "/healthz",
+      healthcheckTimeout: 30,
+      multiRegionConfig: { "us-west2": { numReplicas: 1 } },
+    });
+    expect(control.networking).toEqual({
+      privateNetworkEndpoint: "shutter-control",
+      customDomains: { "control.example.com": { port: 8080 } },
+    });
+    // No Railpack or Node variable is left for a Dockerfile build to ignore.
+    expect(Object.keys(control.variables).sort()).toEqual([
+      "ADMIN_API_TOKEN",
+      "CLOUDFLARE_CACHE_PURGE_TOKEN",
+      "CLOUDFLARE_ZONE_ID",
+      "DATABASE_URL",
+      "EDGE_BASE_URL",
+      "EDGE_CONFIG_TOKEN",
+      "IMGPROXY_ALLOWED_SOURCES",
+      "IMGPROXY_BASE_URL",
+      "IMGPROXY_KEY",
+      "IMGPROXY_SALT",
+      "IMGPROXY_SECRET",
+      "ORIGIN_AUTH_TOKEN",
+      "OTEL_EXPORTER_OTLP_LOGS_ALLOWED_ENDPOINTS",
+      "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT",
+      "OTEL_EXPORTER_OTLP_LOGS_HEADERS",
+      "OTEL_EXPORTER_OTLP_LOGS_PROTOCOL",
+      "OTEL_EXPORTER_OTLP_LOGS_TIMEOUT",
+      "PDF_EXECUTOR_BASE_URL",
+      "PDF_EXECUTOR_TOKEN",
+      "PORT",
+      "S3_ACCESS_KEY_ID",
+      "S3_BUCKET",
+      "S3_ENDPOINT",
+      "S3_REGION",
+      "S3_SECRET_ACCESS_KEY",
+      "SHUTTER_ENCRYPTION_KEY",
+      "VIDEO_EXECUTOR_BASE_URL",
+      "VIDEO_EXECUTOR_TOKEN",
     ]);
+    expect(control.variables.PORT).toMatchObject({ type: "literal", value: "8080" });
+  });
+
+  it("sets no variable on Control that the Go service does not read", async () => {
+    const source = await readFile("apps/go/internal/control/env.go", "utf8");
+    const read = new Set(
+      Array.from(source.matchAll(/\b(?:text|url)\("([A-Z][A-Z0-9_]*)"\)/gu), (match) => match[1]),
+    );
+    const control = service(
+      projectFor({ ...commonEnvironment, SHUTTER_SECRETS_SEEDED: "true" }),
+      "Shutter-Control",
+    );
+
+    // A variable the service ignores is a setting that silently does nothing.
+    expect(read.size).toBeGreaterThan(20);
+    expect(Object.keys(control.variables).filter((name) => !read.has(name))).toEqual([]);
+  });
+
+  it("builds the Control image as one static binary with a certificate store", async () => {
+    const dockerfile = await readFile("apps/go/control.Dockerfile", "utf8");
+
+    expect(dockerfile).toContain(
+      'CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/control ./cmd/control',
+    );
+    // Control runs no media tool, so the certificate store is all it installs.
+    expect(dockerfile).toContain("apt-get install -y --no-install-recommends ca-certificates \\\n");
+    expect(dockerfile).toContain('ENTRYPOINT ["/usr/local/bin/control"]');
+    expect(dockerfile).toContain("USER shutter");
+  });
+
+  it("runs the Go tests against a Postgres they cannot skip", async () => {
+    const dockerfile = await readFile("apps/go/test.Dockerfile", "utf8");
+
+    expect(dockerfile).toContain("SHUTTER_REQUIRE_DATABASE=1");
+    expect(dockerfile).toContain("SHUTTER_REQUIRE_MEDIA_TOOLS=1");
+    expect(dockerfile).toContain(
+      "SHUTTER_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5432/postgres",
+    );
+    expect(dockerfile).toContain("go test -race ./...");
   });
 
   it("pins Railpack's pnpm to packageManager and keeps pnpm's cache out of the image", async () => {
@@ -238,8 +320,8 @@ describe("deployment configuration", () => {
       // Dockerfile's ENTRYPOINT. An Executor never sleeps.
       expect(executor.build).toEqual({
         builder: "DOCKERFILE",
-        dockerfilePath: `apps/executor-go/${kind}.Dockerfile`,
-        watchPatterns: ["/apps/executor-go/**"],
+        dockerfilePath: `apps/go/${kind}.Dockerfile`,
+        watchPatterns: ["/apps/go/**"],
         buildCommand: null,
       });
       expect(executor.deploy).toEqual({
@@ -296,7 +378,7 @@ describe("deployment configuration", () => {
     };
 
     for (const [kind, packages] of Object.entries(tools)) {
-      const dockerfile = await readFile(`apps/executor-go/${kind}.Dockerfile`, "utf8");
+      const dockerfile = await readFile(`apps/go/${kind}.Dockerfile`, "utf8");
 
       expect(dockerfile).toContain(
         `go build -trimpath -ldflags="-s -w" -o /out/executor ./cmd/executor-${kind}`,
@@ -365,13 +447,24 @@ describe("deployment configuration", () => {
     }
   });
 
-  it("keeps Control's imgproxy timeouts on the right side of imgproxy's own", () => {
+  it("keeps Control's imgproxy timeouts on the right side of imgproxy's own", async () => {
     const imgproxy = service(projectFor({ ...commonEnvironment }), "Shutter-Imgproxy");
+    const source = await readFile("apps/go/internal/imgproxy/imgproxy.go", "utf8");
+    const seconds = (name: string) => {
+      const declared = new RegExp(`^\\t${name} = (\\d+) \\* time\\.Second$`, "mu").exec(source);
+      if (declared?.[1] === undefined) throw new Error(`${name} is not declared in whole seconds`);
+
+      return Number(declared[1]);
+    };
+
     // imgproxy answers its own processing timeout before Control gives up.
     expect(imgproxy.variables.IMGPROXY_TIMEOUT).toMatchObject({ type: "literal", value: "45" });
-    expect(IMGPROXY_REQUEST_TIMEOUT_MS).toBeGreaterThan(45_000);
+    expect(seconds("RequestTimeout")).toBeGreaterThan(45);
     // Control drops an idle connection before imgproxy's 10-second default closes it.
     expect(imgproxy.variables.IMGPROXY_KEEP_ALIVE_TIMEOUT).toBeUndefined();
-    expect(IMGPROXY_IDLE_SOCKET_TIMEOUT_MS).toBeLessThan(10_000);
+    expect(seconds("IdleSocketTimeout")).toBeLessThan(10);
+    // The Node Control, kept for a rollback, holds the same two bounds.
+    expect(IMGPROXY_REQUEST_TIMEOUT_MS).toBe(seconds("RequestTimeout") * 1_000);
+    expect(IMGPROXY_IDLE_SOCKET_TIMEOUT_MS).toBe(seconds("IdleSocketTimeout") * 1_000);
   });
 });

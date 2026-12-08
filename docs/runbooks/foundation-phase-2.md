@@ -47,10 +47,13 @@ Use a maintenance window. Stop Space-scoped traffic, then run the tested import
 against a reviewed JSON file that is stored outside the repository:
 
 ```sh
-pnpm --filter @shutter/control build
 DATABASE_URL=... SHUTTER_ENCRYPTION_KEY=... \
-  pnpm --filter @shutter/control db:import-spaces ./private-space-import.json
+  control import-spaces ./private-space-import.json
 ```
+
+`control` is the binary in the Control image (`apps/go/control.Dockerfile`);
+from a checkout with a Go toolchain, `go run ./cmd/control` in `apps/go` is the
+same thing.
 
 The file contains `schemaVersion: "v1"` and a `spaces` array. Each entry has a
 `policy`, `apiTokens` entries with `label` and `token`, and `capabilityKeys`

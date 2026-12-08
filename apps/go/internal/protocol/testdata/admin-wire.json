@@ -1,0 +1,724 @@
+{
+  "requests": {
+    "createSpace": [
+      {
+        "name": "a public Space",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": "{\"id\":\"example-public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed\"}],\"routeClass\":\"public\",\"resolvers\":[]}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a private Space",
+        "input": "{\"id\":\"example-private\",\"routeClass\":\"private\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": "{\"id\":\"example-private\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed\"}],\"routeClass\":\"private\",\"resolvers\":[]}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "fields in another order",
+        "input": "{\"allowedSourceOrigins\":[{\"pathPrefix\":\"/a\",\"origin\":\"https://a.test\"}],\"defaultQuality\":1,\"qualities\":[1],\"routeClass\":\"public\",\"id\":\"a\"}",
+        "output": "{\"id\":\"a\",\"qualities\":[1],\"defaultQuality\":1,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test\",\"pathPrefix\":\"/a\"}],\"routeClass\":\"public\",\"resolvers\":[]}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a list",
+        "input": "[]",
+        "output": null,
+        "error": "the document: Invalid input: expected object, received array",
+        "port": "same"
+      },
+      {
+        "name": "null",
+        "input": "null",
+        "output": null,
+        "error": "the document: Invalid input: expected object, received null",
+        "port": "same"
+      },
+      {
+        "name": "a missing identifier",
+        "input": "{\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "id: Invalid input: expected string, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "an identifier that is not a string",
+        "input": "{\"id\":1,\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "id: Invalid input: expected string, received number",
+        "port": "same"
+      },
+      {
+        "name": "an invalid identifier",
+        "input": "{\"id\":\"Example\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "id must be a lowercase identifier",
+        "port": "same"
+      },
+      {
+        "name": "a route class that is not a string",
+        "input": "{\"id\":\"example-public\",\"routeClass\":null,\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "routeClass: Invalid input: expected string, received null",
+        "port": "same"
+      },
+      {
+        "name": "an unknown route class",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"internal\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "routeClass must be public or private",
+        "port": "same"
+      },
+      {
+        "name": "qualities that are not a list",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":\"75\",\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "qualities: Invalid input: expected array, received string",
+        "port": "same"
+      },
+      {
+        "name": "a quality that is not a number",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,\"75\"],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "qualities.1: Invalid input: expected number, received string",
+        "port": "same"
+      },
+      {
+        "name": "a fractional quality",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75.5],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "qualities.1: Invalid input: expected int, received number",
+        "port": "same"
+      },
+      {
+        "name": "a quality out of range",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,101],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "qualities[] must be an integer from 1 to 100",
+        "port": "same"
+      },
+      {
+        "name": "no qualities",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "qualities must not be empty",
+        "port": "same"
+      },
+      {
+        "name": "a default quality that is not permitted",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":80,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "defaultQuality must be one of the permitted qualities",
+        "port": "same"
+      },
+      {
+        "name": "a missing default quality",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}]}",
+        "output": null,
+        "error": "defaultQuality: Invalid input: expected number, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "origins that are not a list",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":{}}",
+        "output": null,
+        "error": "allowedSourceOrigins: Invalid input: expected array, received object",
+        "port": "same"
+      },
+      {
+        "name": "no origins",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[]}",
+        "output": null,
+        "error": "allowedSourceOrigins must not be empty",
+        "port": "same"
+      },
+      {
+        "name": "an origin rule that is a string",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[\"https://a.test\"]}",
+        "output": null,
+        "error": "allowedSourceOrigins.0: Invalid input: expected object, received string",
+        "port": "same"
+      },
+      {
+        "name": "an origin that is not a string",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":1}]}",
+        "output": null,
+        "error": "allowedSourceOrigins.0.origin: Invalid input: expected string, received number",
+        "port": "same"
+      },
+      {
+        "name": "a path prefix that is not a string",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test\",\"pathPrefix\":1}]}",
+        "output": null,
+        "error": "allowedSourceOrigins.0.pathPrefix: Invalid input: expected string, received number",
+        "port": "same"
+      },
+      {
+        "name": "an origin rule with an unknown field",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test\"},{\"origin\":\"https://b.test\",\"note\":1}]}",
+        "output": null,
+        "error": "allowedSourceOrigins.1 has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "an insecure origin",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"http://a.test\"}]}",
+        "output": null,
+        "error": "allowedSourceOrigins[].origin must be an HTTPS origin without credentials, a path, a query, or a fragment",
+        "port": "same"
+      },
+      {
+        "name": "repeated origins",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test\"},{\"origin\":\"https://a.test/\"}]}",
+        "output": null,
+        "error": "allowedSourceOrigins must be unique",
+        "port": "same"
+      },
+      {
+        "name": "an unknown field",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}],\"note\":\"x\"}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "resolvers are not part of a create",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}],\"resolvers\":[]}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "an unknown field beside an invalid identifier",
+        "input": "{\"id\":\"Example\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}],\"note\":\"x\"}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "an unknown field beside a missing identifier",
+        "input": "{\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed/\"}],\"note\":\"x\"}",
+        "output": null,
+        "error": "id: Invalid input: expected string, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "an internationalized origin",
+        "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://bücher.example\"}]}",
+        "output": "{\"id\":\"example-public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://xn--bcher-kva.example\"}],\"routeClass\":\"public\",\"resolvers\":[]}",
+        "error": null,
+        "port": "stricter"
+      }
+    ],
+    "updateSpacePolicy": [
+      {
+        "name": "an update",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files/\"}]}",
+        "output": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files\"}]}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "qualities are not range-checked here",
+        "input": "{\"qualities\":[0,500],\"defaultQuality\":-1,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files/\"}]}",
+        "output": "{\"qualities\":[0,500],\"defaultQuality\":-1,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files\"}]}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "no qualities",
+        "input": "{\"qualities\":[],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files/\"}]}",
+        "output": "{\"qualities\":[],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files\"}]}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a fractional quality",
+        "input": "{\"qualities\":[1.5],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files/\"}]}",
+        "output": null,
+        "error": "qualities.0: Invalid input: expected int, received number",
+        "port": "same"
+      },
+      {
+        "name": "a missing default quality",
+        "input": "{\"qualities\":[60,75],\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files/\"}]}",
+        "output": null,
+        "error": "defaultQuality: Invalid input: expected number, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "no origins",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[]}",
+        "output": null,
+        "error": "allowedSourceOrigins: allowedSourceOrigins must not be empty",
+        "port": "same"
+      },
+      {
+        "name": "origins that are not a list",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":\"https://a.test\"}",
+        "output": null,
+        "error": "allowedSourceOrigins: allowedSourceOrigins must not be empty",
+        "port": "same"
+      },
+      {
+        "name": "a missing origin",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{}]}",
+        "output": null,
+        "error": "allowedSourceOrigins.0.origin: allowedSourceOrigins[].origin must be a string",
+        "port": "same"
+      },
+      {
+        "name": "an origin with a path",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test/x\"}]}",
+        "output": null,
+        "error": "allowedSourceOrigins[].origin must be an HTTPS origin without credentials, a path, a query, or a fragment",
+        "port": "same"
+      },
+      {
+        "name": "an origin rule with an unknown field",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test\",\"note\":1}]}",
+        "output": null,
+        "error": "allowedSourceOrigins.0 has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "a path prefix without a leading slash",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test\",\"pathPrefix\":\"x\"}]}",
+        "output": null,
+        "error": "allowedSourceOrigins[].pathPrefix must be an absolute URL path",
+        "port": "same"
+      },
+      {
+        "name": "repeated origins",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://a.test\"},{\"origin\":\"https://a.test\"}]}",
+        "output": null,
+        "error": "allowedSourceOrigins must be unique",
+        "port": "same"
+      },
+      {
+        "name": "resolvers are not part of an update",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files/\"}],\"resolvers\":[]}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "an identifier is not part of an update",
+        "input": "{\"qualities\":[60,75],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files/\"}],\"id\":\"example\"}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "a string",
+        "input": "\"update\"",
+        "output": null,
+        "error": "the document: Invalid input: expected object, received string",
+        "port": "same"
+      }
+    ],
+    "resolver": [
+      {
+        "name": "a template",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}}}",
+        "output": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}}}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "an s3 resolver with its credential",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":{\"accessKeyId\":\"AKIAEXAMPLE\",\"secretAccessKey\":\"secret/with+symbols&<>\"}}",
+        "output": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":{\"accessKeyId\":\"AKIAEXAMPLE\",\"secretAccessKey\":\"secret/with+symbols&<>\"}}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "an s3 resolver that keeps its credential",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}}",
+        "output": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a credential before the resolver",
+        "input": "{\"credential\":{\"accessKeyId\":\"AKIAEXAMPLE\",\"secretAccessKey\":\"secret/with+symbols&<>\"},\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}}",
+        "output": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":{\"accessKeyId\":\"AKIAEXAMPLE\",\"secretAccessKey\":\"secret/with+symbols&<>\"}}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "an uploadthing resolver",
+        "input": "{\"resolver\":{\"id\":\"legacy\",\"type\":\"uploadthing\",\"allowedProjectIds\":[\"abc\"]}}",
+        "output": "{\"resolver\":{\"id\":\"legacy\",\"type\":\"uploadthing\",\"allowedProjectIds\":[\"abc\"]}}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a missing resolver",
+        "input": "{}",
+        "output": null,
+        "error": "resolver: resolvers[].type is not supported",
+        "port": "same"
+      },
+      {
+        "name": "a resolver that is not an object",
+        "input": "{\"resolver\":\"uploads\"}",
+        "output": null,
+        "error": "resolver: resolvers[].type is not supported",
+        "port": "same"
+      },
+      {
+        "name": "a resolver of an unknown type",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"ftp\"}}",
+        "output": null,
+        "error": "resolver.type: resolvers[].type is not supported",
+        "port": "same"
+      },
+      {
+        "name": "a resolver without an identifier",
+        "input": "{\"resolver\":{\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}}}",
+        "output": null,
+        "error": "resolver.id: resolvers[].id must be a lowercase identifier",
+        "port": "same"
+      },
+      {
+        "name": "a resolver with an unknown field",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}},\"note\":1}}",
+        "output": null,
+        "error": "resolver has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "a template that is not https",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"http://a/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}}}",
+        "output": null,
+        "error": "resolvers[].url: a resolver template must start with https://",
+        "port": "same"
+      },
+      {
+        "name": "a placeholder with no allowed values",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[]},\"file\":{}}}}",
+        "output": null,
+        "error": "resolver.placeholders.folder.allowed: resolvers[].placeholders[].allowed must not be empty",
+        "port": "same"
+      },
+      {
+        "name": "a placeholder policy with an unknown field",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\"]},\"file\":{\"any\":1}}}}",
+        "output": null,
+        "error": "resolver.placeholders.file has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "a placeholder whose name is not a field name",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\"]},\"Bad Name\":1}}}",
+        "output": null,
+        "error": "resolver.placeholders: resolvers[].placeholders[] contains unknown fields",
+        "port": "same"
+      },
+      {
+        "name": "an s3 bucket that is not valid",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"A\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}}",
+        "output": null,
+        "error": "resolvers[].bucket must be an S3 bucket name",
+        "port": "same"
+      },
+      {
+        "name": "an s3 region that is empty",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}}",
+        "output": null,
+        "error": "resolver.region: resolvers[].region must be a non-empty string",
+        "port": "same"
+      },
+      {
+        "name": "a credential that is not an object",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":\"secret\"}",
+        "output": null,
+        "error": "credential: Invalid input: expected object, received string",
+        "port": "same"
+      },
+      {
+        "name": "a credential that is null",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":null}",
+        "output": null,
+        "error": "credential: Invalid input: expected object, received null",
+        "port": "same"
+      },
+      {
+        "name": "a credential without a secret",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":{\"accessKeyId\":\"AKIAEXAMPLE\"}}",
+        "output": null,
+        "error": "credential.secretAccessKey: Invalid input: expected string, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "a credential with an empty access key",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":{\"accessKeyId\":\"\",\"secretAccessKey\":\"secret/with+symbols&<>\"}}",
+        "output": null,
+        "error": "credential.accessKeyId: Too small: expected string to have >=1 characters",
+        "port": "same"
+      },
+      {
+        "name": "a credential with an unknown field",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":{\"accessKeyId\":\"AKIAEXAMPLE\",\"secretAccessKey\":\"secret/with+symbols&<>\",\"sessionToken\":\"x\"}}",
+        "output": null,
+        "error": "credential has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "an unknown field",
+        "input": "{\"resolver\":{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}},\"create\":true}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "an invalid resolver beside an invalid credential",
+        "input": "{\"resolver\":{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"},\"credential\":{}}",
+        "output": null,
+        "error": "resolver.region: resolvers[].region must be a non-empty string",
+        "port": "same"
+      }
+    ],
+    "testResolver": [
+      {
+        "name": "a reference",
+        "input": "{\"reference\":[\"a\",\"file.mp4\"]}",
+        "output": "{\"reference\":[\"a\",\"file.mp4\"]}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "an empty reference",
+        "input": "{\"reference\":[]}",
+        "output": null,
+        "error": "reference: Too small: expected array to have >=1 items",
+        "port": "same"
+      },
+      {
+        "name": "an empty segment",
+        "input": "{\"reference\":[\"a\",\"\"]}",
+        "output": null,
+        "error": "reference.1: Too small: expected string to have >=1 characters",
+        "port": "same"
+      },
+      {
+        "name": "a segment that is not a string",
+        "input": "{\"reference\":[\"a\",1]}",
+        "output": null,
+        "error": "reference.1: Invalid input: expected string, received number",
+        "port": "same"
+      },
+      {
+        "name": "a reference that is a string",
+        "input": "{\"reference\":\"a/file.mp4\"}",
+        "output": null,
+        "error": "reference: Invalid input: expected array, received string",
+        "port": "same"
+      },
+      {
+        "name": "a missing reference",
+        "input": "{}",
+        "output": null,
+        "error": "reference: Invalid input: expected array, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "an unknown field",
+        "input": "{\"reference\":[\"a\"],\"resolverId\":\"uploads\"}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      }
+    ],
+    "issueApiToken": [
+      {
+        "name": "a label",
+        "input": "{\"label\":\"production web\"}",
+        "output": "{\"label\":\"production web\"}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a label of 128 characters",
+        "input": "{\"label\":\"llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll\"}",
+        "output": "{\"label\":\"llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll\"}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a label of 128 astral characters",
+        "input": "{\"label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}",
+        "output": "{\"label\":\"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a label of 129 characters",
+        "input": "{\"label\":\"lllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll\"}",
+        "output": null,
+        "error": "label: Too big: expected string to have <=128 characters",
+        "port": "same"
+      },
+      {
+        "name": "an empty label",
+        "input": "{\"label\":\"\"}",
+        "output": null,
+        "error": "label: Too small: expected string to have >=1 characters",
+        "port": "same"
+      },
+      {
+        "name": "a label that is not a string",
+        "input": "{\"label\":1}",
+        "output": null,
+        "error": "label: Invalid input: expected string, received number",
+        "port": "same"
+      },
+      {
+        "name": "a missing label",
+        "input": "{}",
+        "output": null,
+        "error": "label: Invalid input: expected string, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "an unknown field",
+        "input": "{\"label\":\"a\",\"token\":\"shutter_api_x\"}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      },
+      {
+        "name": "a list",
+        "input": "[]",
+        "output": null,
+        "error": "the document: Invalid input: expected object, received array",
+        "port": "same"
+      }
+    ],
+    "addCapabilityKey": [
+      {
+        "name": "a key ID",
+        "input": "{\"keyId\":\"key-2026-07\"}",
+        "output": "{\"keyId\":\"key-2026-07\"}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a key ID of 64 characters",
+        "input": "{\"keyId\":\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\"}",
+        "output": "{\"keyId\":\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\"}",
+        "error": null,
+        "port": "same"
+      },
+      {
+        "name": "a key ID of 65 characters",
+        "input": "{\"keyId\":\"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk\"}",
+        "output": null,
+        "error": "keyId: Too big: expected string to have <=64 characters",
+        "port": "same"
+      },
+      {
+        "name": "an empty key ID",
+        "input": "{\"keyId\":\"\"}",
+        "output": null,
+        "error": "keyId: Too small: expected string to have >=1 characters",
+        "port": "same"
+      },
+      {
+        "name": "a missing key ID",
+        "input": "{}",
+        "output": null,
+        "error": "keyId: Invalid input: expected string, received undefined",
+        "port": "same"
+      },
+      {
+        "name": "an unknown field",
+        "input": "{\"keyId\":\"a\",\"key\":\"x\"}",
+        "output": null,
+        "error": "the document has an unknown field",
+        "port": "same"
+      }
+    ]
+  },
+  "responses": {
+    "overview": [
+      {
+        "name": "an empty registry",
+        "body": "{\"generation\":0,\"registryUpdatedAt\":\"2026-07-01T00:00:00.000Z\",\"spaces\":[],\"coverage\":{\"derivedValue\":\"\",\"uncovered\":[]}}"
+      },
+      {
+        "name": "Spaces, an Edge refresh, and a Media Store",
+        "body": "{\"generation\":42,\"registryUpdatedAt\":\"2026-12-08T09:10:11.012Z\",\"spaces\":[{\"policy\":{\"id\":\"example-public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files\"},{\"origin\":\"https://s3.example.com\",\"pathPrefix\":\"/media-bucket/tenants\"},{\"origin\":\"https://amp.example.com\",\"pathPrefix\":\"/a&b/<c>\"}],\"routeClass\":\"public\",\"resolvers\":[{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}},{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}]},\"status\":\"active\",\"createdAt\":\"2026-07-01T00:00:00.000Z\",\"updatedAt\":\"2026-12-08T09:10:11.012Z\"},{\"policy\":{\"id\":\"example-private\",\"qualities\":[80],\"defaultQuality\":80,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"}],\"routeClass\":\"private\",\"resolvers\":[]},\"status\":\"decommissioned\",\"createdAt\":\"2026-07-01T00:00:00.000Z\",\"updatedAt\":\"2026-08-01T00:00:00.100Z\",\"decommissionedAt\":\"2026-08-01T00:00:00.100Z\"}],\"coverage\":{\"derivedValue\":\"https://media.example.com/masters/,https://uploads.example.com/files/\",\"uncovered\":[\"https://uploads.example.com/files\"],\"mediaStoreSource\":\"https://media.example.com/masters\"},\"edgeRefresh\":{\"generation\":41,\"refreshedAt\":\"2026-12-08T09:09:00.000Z\"},\"edgeBaseUrl\":\"https://shutter.example.com\"}"
+      }
+    ],
+    "spaceDetail": [
+      {
+        "name": "a Space without credentials",
+        "body": "{\"generation\":1,\"space\":{\"policy\":{\"id\":\"example-private\",\"qualities\":[80],\"defaultQuality\":80,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"}],\"routeClass\":\"private\",\"resolvers\":[]},\"status\":\"decommissioned\",\"createdAt\":\"2026-07-01T00:00:00.000Z\",\"updatedAt\":\"2026-08-01T00:00:00.100Z\",\"decommissionedAt\":\"2026-08-01T00:00:00.100Z\"},\"apiTokens\":[],\"capabilityKeys\":[],\"resolverCredentials\":[],\"coverage\":{\"derivedValue\":\"https://uploads.example.com/\",\"uncovered\":[]}}"
+      },
+      {
+        "name": "a Space with credentials",
+        "body": "{\"generation\":42,\"space\":{\"policy\":{\"id\":\"example-public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files\"},{\"origin\":\"https://s3.example.com\",\"pathPrefix\":\"/media-bucket/tenants\"},{\"origin\":\"https://amp.example.com\",\"pathPrefix\":\"/a&b/<c>\"}],\"routeClass\":\"public\",\"resolvers\":[{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}},{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}]},\"status\":\"active\",\"createdAt\":\"2026-07-01T00:00:00.000Z\",\"updatedAt\":\"2026-12-08T09:10:11.012Z\"},\"apiTokens\":[{\"id\":1,\"label\":\"production <web> & api\",\"displayPrefix\":\"shutter_api_AbCd\",\"createdAt\":\"2026-07-01T00:00:00.000Z\"},{\"id\":2,\"label\":\"imported\",\"displayPrefix\":\"supplied-token\",\"createdAt\":\"2026-07-02T00:00:00.000Z\",\"lastUsedAt\":\"2026-12-08T09:00:00.000Z\",\"revokedAt\":\"2026-12-08T09:10:00.999Z\"}],\"capabilityKeys\":[{\"id\":1,\"keyId\":\"key-2026-07\",\"acceptedAt\":\"2026-07-01T00:00:00.000Z\"},{\"id\":9007199254740991,\"keyId\":\"2\",\"acceptedAt\":\"2026-07-02T00:00:00.000Z\",\"disabledAt\":\"2026-09-01T00:00:00.000Z\"}],\"resolverCredentials\":[{\"resolverId\":\"bucket\",\"accessKeyId\":\"AKIAEXAMPLE\",\"updatedAt\":\"2026-07-03T00:00:00.000Z\"}],\"coverage\":{\"derivedValue\":\"https://uploads.example.com/files/\",\"uncovered\":[\"https://uploads.example.com/files\"]},\"edgeBaseUrl\":\"https://shutter.example.com\"}"
+      }
+    ],
+    "spaceMutation": [
+      {
+        "name": "a created Space",
+        "body": "{\"generation\":7,\"space\":{\"policy\":{\"id\":\"example-public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\",\"pathPrefix\":\"/files\"},{\"origin\":\"https://s3.example.com\",\"pathPrefix\":\"/media-bucket/tenants\"},{\"origin\":\"https://amp.example.com\",\"pathPrefix\":\"/a&b/<c>\"}],\"routeClass\":\"public\",\"resolvers\":[{\"id\":\"uploads\",\"type\":\"template\",\"url\":\"https://uploads.example.com/files/{folder}/{file}\",\"placeholders\":{\"folder\":{\"allowed\":[\"a\",\"b\"]},\"file\":{}}},{\"id\":\"bucket\",\"type\":\"s3\",\"endpoint\":\"https://s3.example.com\",\"region\":\"auto\",\"bucket\":\"media-bucket\",\"pathStyle\":true,\"keyTemplate\":\"tenants/{tenant}/{object}\"}]},\"status\":\"active\",\"createdAt\":\"2026-07-01T00:00:00.000Z\",\"updatedAt\":\"2026-12-08T09:10:11.012Z\"}}"
+      },
+      {
+        "name": "a decommissioned Space",
+        "body": "{\"generation\":8,\"space\":{\"policy\":{\"id\":\"example-private\",\"qualities\":[80],\"defaultQuality\":80,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"}],\"routeClass\":\"private\",\"resolvers\":[]},\"status\":\"decommissioned\",\"createdAt\":\"2026-07-01T00:00:00.000Z\",\"updatedAt\":\"2026-08-01T00:00:00.100Z\",\"decommissionedAt\":\"2026-08-01T00:00:00.100Z\"}}"
+      }
+    ],
+    "resolverTestResult": [
+      {
+        "name": "not configured",
+        "body": "{\"outcome\":\"failed\",\"message\":\"Resolver testing is not configured on this Control.\"}"
+      },
+      {
+        "name": "a private address",
+        "body": "{\"outcome\":\"failed\",\"message\":\"The location resolves to a private or loopback address, which Control will not fetch.\",\"sourceId\":\"uploads/a/file.mp4\",\"host\":\"uploads.example.com\"}"
+      },
+      {
+        "name": "an answer without headers",
+        "body": "{\"outcome\":\"failed\",\"message\":\"The location answered 404.\",\"sourceId\":\"uploads/a/file.mp4\",\"host\":\"uploads.example.com:8443\",\"status\":404}"
+      },
+      {
+        "name": "an answer with bytes",
+        "body": "{\"outcome\":\"ok\",\"message\":\"The location answered with bytes.\",\"sourceId\":\"uploads/a/file.mp4\",\"host\":\"uploads.example.com\",\"status\":206,\"contentType\":\"video/mp4\",\"contentLength\":1048576}"
+      },
+      {
+        "name": "an empty object",
+        "body": "{\"outcome\":\"ok\",\"message\":\"The location answered with bytes.\",\"sourceId\":\"bucket/acme/empty\",\"host\":\"s3.example.com\",\"status\":200,\"contentLength\":0}"
+      }
+    ],
+    "issuedApiToken": [
+      {
+        "name": "an issued token",
+        "body": "{\"generation\":9,\"apiToken\":{\"id\":3,\"label\":\"production web\",\"displayPrefix\":\"shutter_api_AbCd\",\"createdAt\":\"2026-12-08T09:10:11.012Z\"},\"secret\":\"shutter_api_AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE\"}"
+      }
+    ],
+    "apiTokenMutation": [
+      {
+        "name": "a revoked token",
+        "body": "{\"generation\":10,\"apiToken\":{\"id\":3,\"label\":\"production web\",\"displayPrefix\":\"shutter_api_AbCd\",\"createdAt\":\"2026-12-08T09:10:11.012Z\",\"revokedAt\":\"2026-12-08T09:11:00.000Z\"}}"
+      }
+    ],
+    "issuedCapabilityKey": [
+      {
+        "name": "an issued key",
+        "body": "{\"generation\":11,\"capabilityKey\":{\"id\":4,\"keyId\":\"key-2026-12\",\"acceptedAt\":\"2026-12-08T09:10:11.012Z\"},\"secret\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\"}"
+      }
+    ],
+    "capabilityKeyMutation": [
+      {
+        "name": "a disabled key",
+        "body": "{\"generation\":12,\"capabilityKey\":{\"id\":4,\"keyId\":\"key-2026-12\",\"acceptedAt\":\"2026-12-08T09:10:11.012Z\",\"disabledAt\":\"2026-12-08T09:12:00.000Z\"}}"
+      }
+    ]
+  }
+}

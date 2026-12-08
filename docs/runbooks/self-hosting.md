@@ -45,8 +45,8 @@ exist, set `SHUTTER_SECRETS_SEEDED=true` in the input so later plans
 volume name as `SHUTTER_JOBS_VOLUME_NAME` after the first apply so the plan
 keeps declaring it.
 
-The Node services build with Railpack from the root `railpack.json` and prune
-devDependencies from their images (`RAILPACK_PRUNE_DEPS`). imgproxy runs four
+The admin application builds with Railpack from the root `railpack.json` and
+prunes devDependencies from its image (`RAILPACK_PRUNE_DEPS`). imgproxy runs four
 workers and jemalloc, is capped at 2 vCPU and 2 GB, and gets 50 seconds to
 finish in-flight renders when it redeploys. That is longer than its 45-second
 request timeout. `MALLOC_CONF` makes jemalloc return freed pages to the kernel
@@ -55,13 +55,64 @@ burst. If Railway's imgproxy memory graph rises toward the cap under
 real traffic, raise the cap or lower the workers in `.railway/railway.ts`
 rather than removing either bound.
 
-The two Executors are Go
-([ADR 0035](../adr/0035-run-always-on-go-executors-that-release-page-cache.md)).
-Railway builds each from its Dockerfile in `apps/executor-go` and keeps it
+Control and the two Executors are Go, built from the Dockerfiles in `apps/go`
+(ADRs [0036](../adr/0036-run-control-as-a-go-service.md) and
+[0035](../adr/0035-run-always-on-go-executors-that-release-page-cache.md)).
+The three share a module, so a change under `apps/go` rebuilds all of them.
+[Control](#control) below covers its commands. Railway keeps each Executor
 running; neither sleeps. An Executor's memory graph should rise by about 200 MB
 while it works and fall under 20 MB within half a minute of the queue emptying.
 After a deploy that changes them, submit one video and one PDF job and confirm
 each reaches `ready`.
+
+## Control
+
+Control is one static binary, `control`, in an image built from the repository
+root:
+
+```sh
+docker build -f apps/go/control.Dockerfile -t shutter-control .
+```
+
+Railway runs `/usr/local/bin/control predeploy` before each deploy and
+`/usr/local/bin/control serve` as the service. `predeploy` is `migrate`
+followed by `check`, both described below, and Railway treats a failure of
+either as a failed deploy: the release that is running keeps serving. Anywhere
+else, run the same two commands in that order with the same variables.
+`migrate` needs only `DATABASE_URL`, applies what is pending in one
+transaction, and does nothing on a current database. `predeploy` skips the
+check when `SHUTTER_ENCRYPTION_KEY` is unset, because that release does not
+read the registry. To deploy past a failed check on purpose, set the pre-deploy
+command to `control migrate` for that deploy. The service
+answers `/healthz` as soon as it listens; a feature whose variables are missing
+answers 401 or 503 on its own routes, and one `control.service.features` event
+at startup names each disabled feature and the variables that would enable it.
+
+Two more commands use the image with `DATABASE_URL` and
+`SHUTTER_ENCRYPTION_KEY` set, and neither prints a secret:
+
+```sh
+control import-spaces ./private-space-import.json    # one-shot, into an empty migrated database
+control check                                        # read-only
+```
+
+`import-spaces` takes the document described in
+[foundation-phase-2.md](./foundation-phase-2.md#registry-cutover), which must
+be readable inside the container. `check` reads every Space, opens every
+Capability Key and resolver credential, and prints counts and one line for each
+thing it could not read: a Space ID and a reason, never a value. It writes
+nothing and exits non-zero if anything failed.
+
+The first deploy that replaces the Node Control runs `check` as part of
+`predeploy`, against the production database and with the service's own
+variables. The Go URL parser accepts a strict subset of what the Node service
+accepted (ADR 0036), so a stored origin or endpoint that depended on the
+difference would stop loading; the check finds it and fails the deploy while
+the old service is still the one answering. Fix what it reports through the
+admin application, then deploy again. To run `check` by hand, a one-off
+container of the built image is enough wherever the database is reachable with
+Control's `DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`. Keep both values out of
+shell history and out of this repository.
 
 ## Edge
 
@@ -125,3 +176,14 @@ change the internal optimize wire; when it did, roll Control and the Worker back
 together, in the same order they were deployed, because an old Worker sends a
 query the new Control rejects and vice versa. Do not weaken capability checks.
 Do not delete Postgres data or R2 objects while they are needed for diagnosis.
+
+The Node Control (`apps/control`) can take over from the Go one without a data
+step: both read and write the same tables, seal with the same envelope, and
+record migrations in Drizzle's table. Rolling back to it is a change to the
+Control service in `.railway/railway.ts` alone: the Railpack builder with
+`pnpm --filter @shutter/control... build`, `node apps/control/dist/index.js` as
+the start command, `node apps/control/dist/migrate.js` as the pre-deploy
+command, the workspace watch patterns, and `NODE_ENV` and `RAILPACK_PRUNE_DEPS`
+back among its variables. Plan, read the plan, and apply. The two carry the
+same migrations, which a configuration test enforces, so neither is ever ahead
+of the other's schema.

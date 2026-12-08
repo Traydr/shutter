@@ -403,4 +403,5 @@ export async function runAccessTokenConformance(
   }
 }
 
+export { buildControlPortFixtures, type ControlPortFixtures } from "./control-port.js";
 export { buildExecutorPortFixtures, type ExecutorPortFixtures } from "./executor-port.js";

@@ -15,7 +15,7 @@
       "!!**/worker-configuration.d.ts",
       "!tools/oxlint/anti-slop",
       "!!assets/generated.ts",
-      "!!apps/executor-go/internal/protocol/testdata"
+      "!!apps/go/**/testdata"
     ]
   },
   "css": {
