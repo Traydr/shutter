@@ -86,13 +86,11 @@ check when `SHUTTER_ENCRYPTION_KEY` is unset, because that release does not
 read the registry. To deploy past a failed check on purpose, set the pre-deploy
 command to `control migrate` for that deploy.
 
-A database the Node Control's Drizzle migrations built is adopted by the first
-`migrate` that finds it. When `drizzle.__drizzle_migrations` holds exactly the
-six migrations the baseline replaces, `migrate` records the baseline as applied
-and drops the `drizzle` schema in one transaction, and prints that it did. It
-refuses any other Drizzle record, leaving the schema and that record as they
-were. If the record is empty because a first migration never completed, run
-`DROP SCHEMA drizzle CASCADE` and migrate again.
+A database the Node Control's Drizzle migrations built cannot be migrated by
+this binary: the baseline fails on the tables that already exist and nothing
+changes. Deploy commit `0ae68f0` to it once first. That release adopts such a
+database by recording the baseline as applied and dropping the `drizzle`
+schema ([ADR 0037](../adr/0037-own-the-schema-in-go-with-goose.md)).
 
 The service
 answers `/healthz` as soon as it listens; a feature whose variables are missing
