@@ -402,3 +402,5 @@ export async function runAccessTokenConformance(
     }
   }
 }
+
+export { buildExecutorPortFixtures, type ExecutorPortFixtures } from "./executor-port.js";

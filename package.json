@@ -19,6 +19,7 @@
     "lint": "biome ci . && oxlint . && pnpm lint:edge-boundary",
     "lint:edge-boundary": "node scripts/check-edge-boundary.mjs",
     "test": "node scripts/run-workspace-tests.mjs",
+    "test:go": "docker build --file apps/executor-go/test.Dockerfile .",
     "test:node": "pnpm build:packages && vitest run --config vitest.node.config.ts",
     "test:worker": "pnpm build:packages && pnpm --filter @shutter/edge test",
     "typecheck": "pnpm typecheck:deployment && pnpm build:packages && pnpm -r --sort --if-present typecheck",
