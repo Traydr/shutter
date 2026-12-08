@@ -190,6 +190,11 @@ const UPDATE_BODIES: readonly (readonly [string, string])[] = [
   ],
   ["no qualities", body(UPDATE, { qualities: [] })],
   ["a fractional quality", body(UPDATE, { qualities: [1.5] })],
+  ["a quality too large for a number", body(UPDATE, {}).replace("[60,75]", "[1e400,75]")],
+  [
+    "a default quality too small for a number",
+    body(UPDATE, {}).replace('"defaultQuality":75', '"defaultQuality":-1e400'),
+  ],
   ["a missing default quality", body(UPDATE, {}, ["defaultQuality"])],
   ["no origins", body(UPDATE, { allowedSourceOrigins: [] })],
   ["origins that are not a list", body(UPDATE, { allowedSourceOrigins: "https://a.test" })],

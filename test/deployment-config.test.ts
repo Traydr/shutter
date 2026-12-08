@@ -241,7 +241,11 @@ describe("deployment configuration", () => {
     );
     // Control runs no media tool, so the certificate store is all it installs.
     expect(dockerfile).toContain("apt-get install -y --no-install-recommends ca-certificates \\\n");
-    expect(dockerfile).toContain('ENTRYPOINT ["/usr/local/bin/control"]');
+    // CMD, so a start or pre-deploy command that names the binary runs as
+    // written however the platform passes it; an ENTRYPOINT would be handed
+    // the binary's own path as its first argument by one that appends.
+    expect(dockerfile).toContain('CMD ["/usr/local/bin/control"]');
+    expect(dockerfile).not.toMatch(/^ENTRYPOINT/mu);
     expect(dockerfile).toContain("USER shutter");
   });
 

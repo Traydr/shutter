@@ -326,6 +326,20 @@ func closeStream(response Response) {
 	}
 }
 
+// nodeMethods are the request methods Node's HTTP parser reads (its
+// `http.METHODS`). It refused any other, a lowercase one included, before the
+// service saw the request.
+var nodeMethods = func() map[string]struct{} {
+	methods := map[string]struct{}{}
+	for _, method := range strings.Fields(`ACL BIND CHECKOUT CONNECT COPY DELETE GET HEAD LINK LOCK
+		M-SEARCH MERGE MKACTIVITY MKCALENDAR MKCOL MOVE NOTIFY OPTIONS PATCH POST PROPFIND PROPPATCH
+		PURGE PUT QUERY REBIND REPORT SEARCH SOURCE SUBSCRIBE TRACE UNBIND UNLINK UNLOCK UNSUBSCRIBE`) {
+		methods[method] = struct{}{}
+	}
+
+	return methods
+}()
+
 // ServeHTTP serves one request: it issues the request ID, runs the matched
 // route, writes the response, and records the request in one event.
 func (router *Router) ServeHTTP(writer http.ResponseWriter, raw *http.Request) {
@@ -337,9 +351,10 @@ func (router *Router) ServeHTTP(writer http.ResponseWriter, raw *http.Request) {
 		rawTarget = raw.URL.EscapedPath()
 	}
 	resolved, ok := resolveTarget(rawTarget)
-	if !ok {
+	if _, known := nodeMethods[raw.Method]; !ok || !known {
 		// The Node service's HTTP adapter refused these before its router ran:
-		// a bare 400, no request ID, no event.
+		// a bare 400, no request ID, no event. A method it did not know is one
+		// of them, so a caller's own word never reaches an event as a method.
 		writer.Header()[headerContentType] = nil
 		writer.WriteHeader(http.StatusBadRequest)
 

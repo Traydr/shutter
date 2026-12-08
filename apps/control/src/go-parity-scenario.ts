@@ -568,6 +568,15 @@ export async function recordScenario(rec: ScenarioRecorder): Promise<readonly Re
 
   await step("admin: edit policy, invalid JSON", 400, adminRaw("PUT", policyTarget, "{"));
   await step(
+    "admin: edit policy, a quality too large for a number",
+    400,
+    adminRaw(
+      "PUT",
+      policyTarget,
+      '{"qualities":[1e400],"defaultQuality":75,"allowedSourceOrigins":[{"origin":"https://uploads.example.com"}]}',
+    ),
+  );
+  await step(
     "admin: edit policy of an unknown Space",
     404,
     admin("PUT", "/v1/admin/spaces/missing/policy", PUBLIC_POLICY_WITH_CDN),
@@ -2299,6 +2308,14 @@ export async function recordScenario(rec: ScenarioRecorder): Promise<readonly Re
     origin(optimizeTarget, {
       ...located,
       input: { type: "located", sourceUrl: "http://uploads.example.com/photo.jpg" },
+    }),
+  );
+  await step(
+    "optimize: a locator too long to be one",
+    403,
+    origin(optimizeTarget, {
+      ...located,
+      input: { type: "located", sourceUrl: `https://uploads.example.com/${"a".repeat(4100)}` },
     }),
   );
   await step(

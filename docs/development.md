@@ -221,7 +221,8 @@ cp apps/control/drizzle/meta/_journal.json apps/go/internal/database/migrations/
   covers deployment values.
 - **Railway builds.** Control and the Executors each build from a Dockerfile in
   `apps/go` and start the binary it installs; Control's pre-deploy command is
-  the same binary with `migrate`. The admin application is the one service
+  the same binary with `predeploy`, which migrates and then checks that it can
+  read the registry. The admin application is the one service
   Railway builds with Railpack, which reads the root `railpack.json`. Its pnpm
   version must equal `packageManager`: Railpack cannot read pnpm 12's lockfile,
   and without the pin a fresh service falls back to pnpm 9 and fails its

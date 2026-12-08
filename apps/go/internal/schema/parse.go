@@ -119,7 +119,13 @@ func (parse *Parse) Int(value Value, path Path, custom string) int64 {
 
 		return 0
 	}
-	if math.IsInf(value.Number, 0) || value.Number != math.Trunc(value.Number) {
+	if math.IsInf(value.Number, 0) {
+		// zod refuses an infinite number as not a number at all.
+		parse.invalidType(value, path, "number", custom)
+
+		return 0
+	}
+	if value.Number != math.Trunc(value.Number) {
 		parse.invalidType(value, path, "int", custom)
 
 		return 0

@@ -252,8 +252,14 @@ func (value Value) typeName() string {
 	case Bool:
 		return "boolean"
 	case Number:
-		if math.IsNaN(value.Number) {
+		switch {
+		case math.IsNaN(value.Number):
 			return "NaN"
+		case math.IsInf(value.Number, 1):
+			// A JSON number too large for a float64, such as 1e400.
+			return "Infinity"
+		case math.IsInf(value.Number, -1):
+			return "-Infinity"
 		}
 
 		return "number"

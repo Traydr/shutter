@@ -16,6 +16,9 @@ RUN apt-get update \
 COPY --from=build /out/control /usr/local/bin/control
 USER shutter
 ENV HOME=/home/shutter
-# With no argument the binary serves. `control migrate`, `control import-spaces`,
-# `control check`, and `control predeploy` are the same image with another argument.
-ENTRYPOINT ["/usr/local/bin/control"]
+# The image serves by default. Its other commands (`migrate`, `import-spaces`,
+# `check`, `predeploy`) are run by naming the binary: `control check`. This is
+# CMD and not ENTRYPOINT so that a command a platform passes, such as Railway's
+# `/usr/local/bin/control predeploy`, runs as written whether the platform
+# replaces the entrypoint or appends arguments to it.
+CMD ["/usr/local/bin/control"]

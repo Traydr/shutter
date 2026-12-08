@@ -374,14 +374,16 @@ func (api *api) submissionFault(err error, errorType string) control.Response {
 }
 
 // submissionBody reads a v1 submission's JSON. A body that does not declare
-// JSON is a refused submission; one that is not JSON is answered as the Node
-// service answers it, as a fault of type SyntaxError.
+// JSON is a refused submission, and so is one past the size cap, which the
+// Node service did not have: sending it again cannot help, so it is not
+// answered as a fault. One that is not JSON is answered as the Node service
+// answers it, as a fault of type SyntaxError.
 func (api *api) submissionBody(request *control.Request) (schema.Value, control.Response, bool) {
 	body, err := request.JSON()
 	switch {
 	case err == nil:
 		return body, control.Response{}, true
-	case errors.Is(err, control.ErrContentType):
+	case errors.Is(err, control.ErrContentType), errors.Is(err, control.ErrBodyTooLarge):
 		return schema.Value{}, control.Failure(http.StatusBadRequest, string(protocol.CodeSubmissionInvalid)), false
 	default:
 		api.emitServiceFailed(errorTypeSyntax)
@@ -659,7 +661,9 @@ func (api *api) complete(request *control.Request) (control.Response, error) {
 		return control.Failure(http.StatusBadRequest, codeRequestInvalid), nil
 	}
 
-	accepted, err := api.runtime.Lifecycle.Complete(request.Context(), identity, report.ProcessingToken, jobs.Completion{
+	// A report is settled even if the Executor's connection ends while it
+	// waits, as the Node service settled it: the work it reports is done.
+	accepted, err := api.runtime.Lifecycle.Complete(context.WithoutCancel(request.Context()), identity, report.ProcessingToken, jobs.Completion{
 		MasterKey:  report.MasterKey,
 		Width:      report.Width,
 		Height:     report.Height,
@@ -700,7 +704,7 @@ func (api *api) fail(request *control.Request) (control.Response, error) {
 		return control.Failure(http.StatusBadRequest, codeRequestInvalid), nil
 	}
 
-	result, err := api.runtime.Lifecycle.Fail(request.Context(), identity, report.ProcessingToken, jobs.Failure{
+	result, err := api.runtime.Lifecycle.Fail(context.WithoutCancel(request.Context()), identity, report.ProcessingToken, jobs.Failure{
 		Retryable: report.Retryable,
 		Code:      report.Code,
 	}, api.runtime.Now())

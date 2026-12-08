@@ -105,7 +105,24 @@ the Node Control serving, if the Go one cannot read the production registry.
   answered 404.
 - **JSON bodies outside the admin API are capped at 1 MiB** and answered as an
   invalid body past it. Node had no cap. The admin API keeps its 32 KiB limit
-  and its 413.
+  and its 413. A v1 submission past the cap answers 400 `submission_invalid`,
+  not the retryable 503 that route gives a body that is not JSON.
+- **JSON nested more than 10,000 levels deep is not valid JSON here.** Go's
+  decoder stops there; Node's did not. Both answer 400, and only the admin
+  API's `detail` text differs.
+- **A resolver placeholder named `__proto__` is refused.** The TypeScript
+  schema dropped the key and accepted the rest. A stored policy cannot contain
+  one, because Node never wrote it.
+- **A Source ID with an unpaired UTF-16 surrogate escape takes a different
+  advisory lock in each implementation.** Both store the same row, with U+FFFD
+  in its place, but Node hashes the escape and Go hashes U+FFFD, so a Node
+  write and a Go Source Purge of that one Source do not exclude each other
+  while both run. Node already gave two such IDs that store alike different
+  locks. Every other Source ID locks identically.
+- **A request still being served when the process is told to stop is given 12
+  seconds from the signal**, then the process exits. Node stayed alive on its
+  open connections until the platform killed it, 15 seconds after the signal
+  on Railway.
 - **`errorType` in an event is a Go type name** or one of a few fixed names
   (`TimeoutError`, `NetworkError`, `Panic`), not a JavaScript class name. The
   event names and every other field are unchanged, and the allowlist still

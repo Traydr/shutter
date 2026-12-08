@@ -20,6 +20,9 @@ var (
 	ErrContentType = errors.New("the request body must be application/json")
 	// ErrBodyInvalid reports a body that is not one JSON document, or that could not be read.
 	ErrBodyInvalid = errors.New("the request body is not valid JSON")
+	// ErrBodyTooLarge reports a body past MaxBodyBytes. It is an ErrBodyInvalid
+	// to every caller that does not ask for it by name.
+	ErrBodyTooLarge = fmt.Errorf("%w: it is too large", ErrBodyInvalid)
 )
 
 var errorTypePattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]{0,63}$`)

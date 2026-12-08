@@ -138,6 +138,9 @@ func notFound(message string) *Error { return &Error{Code: CodeNotFound, Message
 var (
 	errMetadataMissing = errors.New("Space Registry metadata is not initialized")
 	errLockedSpaceGone = errors.New("the locked Space could not be loaded")
+	// errSnapshotBuildAbandoned answers the requests that shared an Edge
+	// snapshot rebuild which ended without a result.
+	errSnapshotBuildAbandoned = errors.New("the Edge snapshot rebuild did not finish")
 )
 
 func (registry *Postgres) encryption() (*Sealer, error) {
@@ -775,17 +778,22 @@ func (registry *Postgres) LoadEdgeSnapshot(ctx context.Context) (*EdgeSnapshot, 
 	// started it went away.
 	buildContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), snapshotBuildTimeout)
 	defer cancel()
+	// The rebuild is retired however it ends. If it panicked, the requests
+	// waiting on it are answered with an error instead of waiting for a
+	// rebuild that will never finish, and the next request starts another.
+	build.err = errSnapshotBuildAbandoned
+	defer func() {
+		state.mutex.Lock()
+		if build.err == nil {
+			state.memo = build.snapshot
+		}
+		if state.build == build {
+			state.build = nil
+		}
+		state.mutex.Unlock()
+		close(build.done)
+	}()
 	build.snapshot, build.err = registry.readEdgeSnapshot(buildContext, sealer)
-
-	state.mutex.Lock()
-	if build.err == nil {
-		state.memo = build.snapshot
-	}
-	if state.build == build {
-		state.build = nil
-	}
-	state.mutex.Unlock()
-	close(build.done)
 
 	return build.snapshot, build.err
 }

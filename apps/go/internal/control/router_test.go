@@ -243,6 +243,8 @@ func TestRequestsTheNodeServiceRefusedGetABare400(t *testing.T) {
 		"asterisk target":             bare("OPTIONS", "*"),
 		"byte outside ASCII":          bare("GET", "/v1/spaces/sp/sources/caf\xe9/previews/video"),
 		"malformed escape (net/http)": bare("GET", "/v1/spaces/sp/sources/a%zzb/previews/video"),
+		"method Node does not know":   bare("FOOBAR", "/healthz"),
+		"lowercase method":            bare("get", "/healthz"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			server, logger := serve(t)

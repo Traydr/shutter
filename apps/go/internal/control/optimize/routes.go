@@ -103,6 +103,11 @@ func (served *routes) sourceURL(ctx context.Context, optimization protocol.Optim
 	input := optimization.Input
 	switch input.Type {
 	case protocol.OptimizeLocated:
+		// The Node service refused a locator that is too long with the code
+		// its capability check uses, before it looked at the allowlist.
+		if len(input.SourceURL) > protocol.SourceLocatorMaxBytes {
+			return refuse(control.Failure(http.StatusForbidden, string(protocol.CodeClaimsInvalid)))
+		}
 		if _, err := protocol.ValidateSourceLocator(input.SourceURL, space.Policy.AllowedSourceOrigins); err != nil {
 			return refuse(control.Failure(http.StatusForbidden, codeLocatorNotAllowed))
 		}

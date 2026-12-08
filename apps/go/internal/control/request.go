@@ -164,8 +164,11 @@ func (request *Request) JSON() (schema.Value, error) {
 	}
 
 	data, withinLimit, err := request.readBody(MaxBodyBytes)
-	if err != nil || !withinLimit {
+	if err != nil {
 		return schema.Value{}, ErrBodyInvalid
+	}
+	if !withinLimit {
+		return schema.Value{}, ErrBodyTooLarge
 	}
 	data = bytes.TrimPrefix(data, byteOrderMark)
 	if !json.Valid(data) {

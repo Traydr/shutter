@@ -111,8 +111,17 @@ difference would stop loading; the check finds it and fails the deploy while
 the old service is still the one answering. Fix what it reports through the
 admin application, then deploy again. To run `check` by hand, a one-off
 container of the built image is enough wherever the database is reachable with
-Control's `DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`. Keep both values out of
-shell history and out of this repository.
+Control's `DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`: name the binary and the
+command, as in `docker run --rm --env-file <file> shutter-control control
+check`. Keep both values out of shell history and out of this repository.
+
+Merge the change that moves a service's Dockerfile and apply the Railway
+configuration together, merge first. Railway builds from the default branch,
+so applying first points a service at a file that is not there yet. Between the
+merge and the apply, a service still watches its old paths: the merge that
+renamed `apps/executor-go` to `apps/go` triggers one build for each Executor,
+which fails on the missing Dockerfile and leaves the running deployment in
+place. Those failed builds are expected and the apply replaces them.
 
 ## Edge
 

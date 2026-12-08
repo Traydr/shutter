@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"shutter/internal/control"
 	"shutter/internal/control/jobapi"
 	"shutter/internal/jobs"
 	"shutter/internal/protocol"
@@ -622,6 +623,10 @@ func TestRefusesAV1SubmissionForTheReasonItsCapabilityFails(t *testing.T) {
 		wantFailure(t, http.StatusBadRequest, "submission_invalid")
 	test.put(v1Job, spaceToken, `{}`).wantFailure(t, http.StatusBadRequest, "submission_invalid")
 	test.put(v1Job, spaceToken, `[]`).wantFailure(t, http.StatusBadRequest, "submission_invalid")
+	// A body past the size cap is refused for good, not answered as a fault
+	// the caller would retry.
+	test.put(v1Job, spaceToken, `{"sourceCapability":"`+strings.Repeat("a", control.MaxBodyBytes)+`"}`).
+		wantFailure(t, http.StatusBadRequest, "submission_invalid")
 
 	submit("not-a-capability").wantFailure(t, http.StatusBadRequest, "capability_malformed")
 	submit("v9"+strings.TrimPrefix(valid, "v1")).wantFailure(t, http.StatusBadRequest, "unknown_version")

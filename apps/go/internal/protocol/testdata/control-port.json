@@ -57,6 +57,33 @@
       "port": "same"
     },
     {
+      "name": "a quality too large for a number",
+      "input": "{\"id\":\"example-public\",\"routeClass\":\"public\",\"qualities\":[1e400,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed\"}],\"resolvers\":[]}",
+      "output": null,
+      "issue": {
+        "code": "invalid_type",
+        "path": [
+          "qualities",
+          "0"
+        ],
+        "message": "qualities[] must be an integer from 1 to 100"
+      },
+      "port": "same"
+    },
+    {
+      "name": "an identifier that is a number too small for one",
+      "input": "{\"id\":-1e400,\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed\"}],\"resolvers\":[]}",
+      "output": null,
+      "issue": {
+        "code": "invalid_type",
+        "path": [
+          "id"
+        ],
+        "message": "id must be a lowercase identifier"
+      },
+      "port": "same"
+    },
+    {
       "name": "a single-character identifier",
       "input": "{\"id\":\"a\",\"routeClass\":\"public\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed\"}],\"resolvers\":[]}",
       "output": "{\"id\":\"a\",\"qualities\":[60,75,90],\"defaultQuality\":75,\"allowedSourceOrigins\":[{\"origin\":\"https://uploads.example.com\"},{\"origin\":\"https://media.example.com\",\"pathPrefix\":\"/allowed\"}],\"routeClass\":\"public\",\"resolvers\":[]}",
@@ -5605,6 +5632,24 @@
         "input": "{\"spaceId\":\"example-public\",\"input\":{\"type\":\"located\",\"sourceUrl\":\"https://uploads.example.com/a.jpg\"},\"width\":1,\"quality\":100}",
         "output": "{\"spaceId\":\"example-public\",\"input\":{\"type\":\"located\",\"sourceUrl\":\"https://uploads.example.com/a.jpg\"},\"width\":1,\"quality\":100}",
         "error": null
+      },
+      {
+        "name": "a width too large for a number",
+        "input": "{\"spaceId\":\"example-public\",\"input\":{\"type\":\"located\",\"sourceUrl\":\"https://uploads.example.com/a.jpg\"},\"width\":1e400,\"quality\":75}",
+        "output": null,
+        "error": {
+          "code": "request_invalid",
+          "message": "optimize request: Invalid input: expected number, received Infinity"
+        }
+      },
+      {
+        "name": "a quality too small for a number",
+        "input": "{\"spaceId\":\"example-public\",\"input\":{\"type\":\"located\",\"sourceUrl\":\"https://uploads.example.com/a.jpg\"},\"width\":640,\"quality\":-1e400}",
+        "output": null,
+        "error": {
+          "code": "request_invalid",
+          "message": "optimize request: Invalid input: expected number, received -Infinity"
+        }
       },
       {
         "name": "an empty Space",
