@@ -12,6 +12,9 @@ records are in [docs/architecture.md](./docs/architecture.md) and
 Run `pnpm check` (`lint` + `typecheck` + `test` + `build`). It needs a running
 container runtime for the Control tests; see docs/development.md.
 
+`apps/executor-go` is a Go module outside the workspace. After changing it, run
+`pnpm test:go`, which needs only the container runtime.
+
 ## Invariants worth restating
 
 These are enforced by lint rules or tests, so breaking them fails the build
@@ -25,7 +28,9 @@ rather than showing up in review.
   config is committed as deployed. Credentials are never committed.
 - Control reads configuration only through `apps/control/src/env/server.ts`.
 - Protocol changes are fixture changes. Cross-consumer behavior is pinned in
-  `@shutter/testkit`, and URLs and capabilities carry an explicit `v1`.
+  `@shutter/testkit`, and URLs and capabilities carry an explicit `v1`. The Go
+  Executors read fixtures generated from the TypeScript protocol; regenerate
+  them with `UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node`.
 - Logging is allowlisted and redacted. Never add raw paths, queries, headers,
   bodies, locators, capabilities, Source IDs, or error messages to an event.
 

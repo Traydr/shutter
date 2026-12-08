@@ -30,3 +30,14 @@ jobs:
 
       # lint + typecheck + Node and workerd tests + every application build
       - run: pnpm check
+
+  executor-go:
+    # gofmt, vet, and the race-enabled tests, in a container that carries the
+    # ffmpeg and poppler the Executor images ship.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: docker build --file apps/executor-go/test.Dockerfile .

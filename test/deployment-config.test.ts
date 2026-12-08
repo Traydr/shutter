@@ -1,3 +1,4 @@
+/** biome-ignore-all lint/suspicious/noTemplateCurlyInString: Railway resolves service references at deploy time. */
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { parseDeploymentInput } from "../.railway/deployment-input.ts";
@@ -156,8 +157,6 @@ describe("deployment configuration", () => {
     const startCommands = {
       "Shutter-Control": "node apps/control/dist/index.js",
       "Shutter-Admin": "env -u CI node apps/admin/.output/server/index.mjs",
-      "Shutter-Executor-Video": "node apps/executor-video/dist/index.js",
-      "Shutter-Executor-PDF": "node apps/executor-pdf/dist/index.js",
     };
 
     for (const [name, startCommand] of Object.entries(startCommands)) {
@@ -202,11 +201,111 @@ describe("deployment configuration", () => {
       type: "literal",
       value: "jemalloc",
     });
+    // Freed pages go back to the kernel at once, so an idle imgproxy rests near its floor.
+    expect(imgproxy.variables.MALLOC_CONF).toMatchObject({
+      type: "literal",
+      value: "dirty_decay_ms:0,muzzy_decay_ms:0",
+    });
     expect(imgproxy.variables.IMGPROXY_TIMEOUT).toMatchObject({ type: "literal", value: "45" });
     expect(imgproxy.deploy).toMatchObject({
       drainingSeconds: 50,
       limitOverride: { containers: { cpu: 2, memoryBytes: 2_147_483_648 } },
     });
+  });
+
+  it("runs the Go Executors always on, each built from its Dockerfile", () => {
+    const project = projectFor({ ...commonEnvironment, SHUTTER_SECRETS_SEEDED: "true" });
+    const control = service(project, "Shutter-Control");
+    const executors = [
+      { kind: "video", name: "Shutter-Executor-Video", roleToken: "VIDEO_EXECUTOR_TOKEN" },
+      { kind: "pdf", name: "Shutter-Executor-PDF", roleToken: "PDF_EXECUTOR_TOKEN" },
+    ];
+
+    expect(control.variables.VIDEO_EXECUTOR_BASE_URL).toMatchObject({
+      type: "literal",
+      value: "http://${{Shutter-Executor-Video.RAILWAY_PRIVATE_DOMAIN}}:8080",
+    });
+    expect(control.variables.PDF_EXECUTOR_BASE_URL).toMatchObject({
+      type: "literal",
+      value: "http://${{Shutter-Executor-PDF.RAILWAY_PRIVATE_DOMAIN}}:8080",
+    });
+
+    for (const { kind, name, roleToken } of executors) {
+      const executor = service(project, name);
+
+      // These services ran the Node Executors: the null clears their Railpack
+      // build command, and the start command replaces their `node` one with the
+      // Dockerfile's ENTRYPOINT. An Executor never sleeps.
+      expect(executor.build).toEqual({
+        builder: "DOCKERFILE",
+        dockerfilePath: `apps/executor-go/${kind}.Dockerfile`,
+        watchPatterns: ["/apps/executor-go/**"],
+        buildCommand: null,
+      });
+      expect(executor.deploy).toEqual({
+        sleepApplication: false,
+        startCommand: "/usr/local/bin/executor",
+        healthcheckPath: "/healthz",
+        healthcheckTimeout: 30,
+        multiRegionConfig: { "us-west2": { numReplicas: 1 } },
+      });
+      expect(executor.networking).toEqual({ privateNetworkEndpoint: `shutter-executor-${kind}` });
+      // The Media Store keys stay where the credential stage put them, and no
+      // Railpack or Node variable is left for a Dockerfile build to ignore.
+      expect(executor.variables).toEqual({
+        CONTROL_BASE_URL: {
+          type: "literal",
+          value: "http://${{Shutter-Control.RAILWAY_PRIVATE_DOMAIN}}:8080",
+        },
+        PORT: { type: "literal", value: "8080" },
+        S3_BUCKET: { type: "literal", value: "example-media" },
+        S3_ENDPOINT: {
+          type: "literal",
+          value: "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.r2.cloudflarestorage.com",
+        },
+        S3_REGION: { type: "literal", value: "auto" },
+        S3_ACCESS_KEY_ID: { type: "preserve" },
+        S3_SECRET_ACCESS_KEY: { type: "preserve" },
+        EXECUTOR_ROLE_TOKEN: {
+          type: "reference",
+          resource: "service.Shutter-Control",
+          output: roleToken,
+        },
+      });
+    }
+  });
+
+  it("gives an unseeded Executor no credential", () => {
+    const project = projectFor({ ...commonEnvironment });
+
+    for (const name of ["Shutter-Executor-Video", "Shutter-Executor-PDF"]) {
+      expect(Object.keys(service(project, name).variables).sort()).toEqual([
+        "CONTROL_BASE_URL",
+        "PORT",
+        "S3_BUCKET",
+        "S3_ENDPOINT",
+        "S3_REGION",
+      ]);
+    }
+  });
+
+  it("builds each Go Executor image with its media tools and a certificate store", async () => {
+    const tools = {
+      video: "ca-certificates ffmpeg",
+      pdf: "ca-certificates ffmpeg poppler-data poppler-utils",
+    };
+
+    for (const [kind, packages] of Object.entries(tools)) {
+      const dockerfile = await readFile(`apps/executor-go/${kind}.Dockerfile`, "utf8");
+
+      expect(dockerfile).toContain(
+        `go build -trimpath -ldflags="-s -w" -o /out/executor ./cmd/executor-${kind}`,
+      );
+      // Recommended packages are skipped, so what the Executor needs is named here.
+      expect(dockerfile).toContain(`apt-get install -y --no-install-recommends ${packages} \\\n`);
+      expect(dockerfile).toContain('ENTRYPOINT ["/usr/local/bin/executor"]');
+      expect(dockerfile).toContain("USER shutter");
+    }
   });
 
   it("rejects ambiguous seeding state and invalid inputs", () => {
