@@ -45,11 +45,14 @@ exist, set `SHUTTER_SECRETS_SEEDED=true` in the input so later plans
 volume name as `SHUTTER_JOBS_VOLUME_NAME` after the first apply so the plan
 keeps declaring it.
 
-Every service is capped at 2 vCPU and 2 GB, so a runaway container cannot use
-the plan's maximum. `.railway/railway.ts` sets the cap on Control, the admin
-application, imgproxy, and both Executors. `postgres()` has no option for it,
-so set the same cap on the Postgres service in Railway (Settings, Resource
-Limits) once after the first apply. Later applies leave it alone.
+`.railway/railway.ts` caps Control, the admin application, imgproxy, and both
+Executors at 2 vCPU and 2 GB each, so a runaway container cannot use the plan's
+maximum. `postgres()` has no option for a cap. One can be set on the Postgres
+service in Railway (Settings, Resource Limits), and later applies leave it
+alone, but it has two costs: it takes effect only when the database next
+deploys, which restarts it, and Railway treats a hand-edited deploy setting as
+a change to its database template, which takes the database out of
+[Railway's support scope](https://docs.railway.com/databases#database-support-scope).
 
 The admin application builds with Railpack from the root `railpack.json` and
 prunes devDependencies from its image (`RAILPACK_PRUNE_DEPS`). imgproxy runs four

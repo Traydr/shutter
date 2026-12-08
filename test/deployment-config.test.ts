@@ -155,8 +155,8 @@ describe("deployment configuration", () => {
   it("caps every service at 2 vCPU and 2 GB", () => {
     const project = projectFor({ ...commonEnvironment, SHUTTER_SECRETS_SEEDED: "true" });
 
-    // Without a cap a container may use the plan's maximum. Postgres takes the
-    // same cap on the service in Railway, because postgres() has no option for it.
+    // Without a cap a container may use the plan's maximum. postgres() has no
+    // option for one, so the database is not in this list.
     for (const name of [
       "Shutter-Control",
       "Shutter-Admin",

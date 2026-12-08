@@ -68,10 +68,11 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
     ? preserved(["IMGPROXY_KEY", "IMGPROXY_SALT", "IMGPROXY_SECRET"])
     : {};
 
-  // Every service is capped at 2 vCPU and 2 GB. Without a cap a container may
-  // use the plan's maximum, so a runaway one is billed for it before anyone
-  // notices. The Postgres service takes the same cap, set on the service in
-  // Railway because postgres() has no option for it.
+  // Every service this file builds is capped at 2 vCPU and 2 GB. Without a cap
+  // a container may use the plan's maximum, so a runaway one is billed for it
+  // before anyone notices. postgres() has no option for a cap, and one set by
+  // hand takes the database out of Railway's support scope (see the
+  // self-hosting runbook).
   const serviceLimit = { containers: { cpu: 2, memoryBytes: 2 * 1024 ** 3 } };
 
   // imgproxy fetches every source over HTTPS, Master Previews included: Control
