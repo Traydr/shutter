@@ -90,7 +90,11 @@ describe("the Go module's environment", () => {
       const path = `${entry.parentPath}/${entry.name}`;
       // A comment may name the function; only code that calls it counts.
       const code = (await readFile(path, "utf8")).replace(/\/\/.*$/gmu, "");
-      if (/\bos\.(?:Getenv|LookupEnv|Environ)\b/u.test(code)) reading.push(path);
+      if (
+        /\b(?:os\.(?:Getenv|LookupEnv|Environ|ExpandEnv)|syscall\.(?:Getenv|Environ))\b/u.test(code)
+      ) {
+        reading.push(path);
+      }
     }
 
     // Control parses its configuration once, in internal/control/env.go, from

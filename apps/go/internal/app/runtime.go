@@ -275,7 +275,7 @@ func Build(env control.Env, deps Dependencies) (*Runtime, error) {
 			Now:             now,
 		}
 		if store.HTTP == nil {
-			store.HTTP = &http.Client{}
+			store.HTTP = directClient()
 		}
 		mediaStoreSource = objectstore.SourcePrefix(storeEndpoint, env.S3Bucket)
 	}
@@ -284,7 +284,7 @@ func Build(env control.Env, deps Dependencies) (*Runtime, error) {
 	if store != nil && lifecycle != nil && features.Ready(FeatureSourcePurge) {
 		client := deps.HTTP
 		if client == nil {
-			client = &http.Client{}
+			client = directClient()
 		}
 
 		sourcePurge, err = purge.New(purge.Config{
@@ -441,4 +441,15 @@ func (runtime *Runtime) Close() error {
 	})
 
 	return nil
+}
+
+// directClient is the HTTP client for the Media Store, the Cloudflare API, and
+// the Edge. It is net/http's default with one change: it takes no proxy from
+// the process environment. Control reads configuration only through env.go,
+// and the Node service's clients read no proxy variable either.
+func directClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.Proxy = nil
+
+	return &http.Client{Transport: transport}
 }

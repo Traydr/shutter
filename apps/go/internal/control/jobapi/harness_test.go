@@ -424,6 +424,8 @@ type call struct {
 	// body is sent as JSON unless contentType says otherwise; "" sends none.
 	body        string
 	contentType string
+	// ctx is the request's context; a nil one is never canceled.
+	ctx context.Context
 }
 
 // answer is the response to a call.
@@ -449,6 +451,10 @@ func (test *harness) do(request call) answer {
 		raw.Header.Set("Content-Type", request.contentType)
 	case request.body != "":
 		raw.Header.Set("Content-Type", "application/json")
+	}
+
+	if request.ctx != nil {
+		raw = raw.WithContext(request.ctx)
 	}
 
 	recorder := httptest.NewRecorder()

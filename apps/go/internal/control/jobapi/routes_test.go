@@ -649,6 +649,32 @@ func TestRefusesAV1SubmissionForTheReasonItsCapabilityFails(t *testing.T) {
 	}
 }
 
+func TestSettlesAReportFromAnExecutorWhoseConnectionIsGone(t *testing.T) {
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	// The work the report describes is done, so it is recorded although
+	// nobody is left to read the answer, as the Node service recorded it.
+	test := newHarness(t)
+	test.put(v1Job, spaceToken, submission(t)).wantStatus(t, http.StatusAccepted)
+	job := test.post(claim, videoToken, "").work(t)
+	test.do(call{method: http.MethodPost, target: executorRoute(privateSpace, "source-1", "complete"), token: videoToken, body: completion(job), ctx: gone}).
+		wantStatus(t, http.StatusNoContent)
+	if view := test.read(privateVideo); view.Status != jobs.StatusReady {
+		t.Errorf("the completed job: %+v", view)
+	}
+
+	test = newHarness(t)
+	test.put(v1Job, spaceToken, submission(t)).wantStatus(t, http.StatusAccepted)
+	job = test.post(claim, videoToken, "").work(t)
+	failed := `{"processingToken":"` + job.ProcessingToken + `","retryable":false,"code":"source_corrupt"}`
+	test.do(call{method: http.MethodPost, target: executorRoute(privateSpace, "source-1", "fail"), token: videoToken, body: failed, ctx: gone}).
+		wantStatus(t, http.StatusNoContent)
+	if view := test.read(privateVideo); view.Status != jobs.StatusFailed {
+		t.Errorf("the failed job: %+v", view)
+	}
+}
+
 func TestAnswersAV1SubmissionItCannotStoreOrReadAsUnavailable(t *testing.T) {
 	test := newHarness(t)
 	want := func(errorType string) protocol.Event {

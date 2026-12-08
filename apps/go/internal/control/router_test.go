@@ -565,3 +565,16 @@ func TestStreamedResponseReachesTheCallerAsItArrives(t *testing.T) {
 		t.Fatal("the first bytes were held back while the upstream was still open")
 	}
 }
+
+func TestTheServerKeepsTheNodeServersLimitsAndWritesNoLogOfItsOwn(t *testing.T) {
+	server := NewServer(http.NotFoundHandler(), 8080)
+
+	if server.Addr != ":8080" || server.ReadHeaderTimeout != time.Minute || server.ReadTimeout != 5*time.Minute ||
+		server.IdleTimeout != 6*time.Second || server.MaxHeaderBytes != 16<<10 || server.WriteTimeout != 0 {
+		t.Errorf("limits %+v", server)
+	}
+	// net/http names the remote address in what it logs; none of it may reach stderr.
+	if server.ErrorLog == nil || server.ErrorLog.Writer() != io.Discard {
+		t.Error("the server's own log is not discarded")
+	}
+}

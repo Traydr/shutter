@@ -87,6 +87,12 @@ func NewURL(t testing.TB) string {
 		t.Fatalf("parse %s: %v", URLVariable, err)
 	}
 	target.Path = "/" + name
+	// A database named in the query would override the path, and the tests
+	// would then write to it instead of the one created here.
+	query := target.Query()
+	query.Del("dbname")
+	query.Del("database")
+	target.RawQuery = query.Encode()
 
 	return target.String()
 }

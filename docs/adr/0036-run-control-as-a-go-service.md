@@ -99,7 +99,10 @@ the Node Control serving, if the Go one cannot read the production registry.
   need IDNA, IPv6 literals, shorthand IPv4, credentials, invalid percent
   escapes. A locator, an origin rule, or a configured URL of that kind is
   refused where Node accepted it. Go may refuse what TypeScript allows, never
-  the reverse. `control check` reports a stored policy this affects.
+  the reverse. `control check` reports a stored policy this affects. An entry
+  of `IMGPROXY_ALLOWED_SOURCES` of that kind, or one with a path outside
+  ASCII, is left out of the deployment coverage report, which then lists the
+  prefix it would have covered as uncovered.
 - **A malformed percent escape in a request path answers 400.** Go's HTTP
   server rejects the request before routing; Node matched the path literally and
   answered 404.
@@ -108,8 +111,10 @@ the Node Control serving, if the Go one cannot read the production registry.
   and its 413. A v1 submission past the cap answers 400 `submission_invalid`,
   not the retryable 503 that route gives a body that is not JSON.
 - **JSON nested more than 10,000 levels deep is not valid JSON here.** Go's
-  decoder stops there; Node's did not. Both answer 400, and only the admin
-  API's `detail` text differs.
+  decoder stops there; Node's did not. Each route answers it as it answers any
+  body that is not JSON: the admin API with a 400 whose `detail` says so, and
+  a v1 submission with the 503 that route gives a syntax error, where Node
+  parsed the body and answered 400.
 - **A resolver placeholder named `__proto__` is refused.** The TypeScript
   schema dropped the key and accepted the rest. A stored policy cannot contain
   one, because Node never wrote it.
@@ -119,6 +124,8 @@ the Node Control serving, if the Go one cannot read the production registry.
   write and a Go Source Purge of that one Source do not exclude each other
   while both run. Node already gave two such IDs that store alike different
   locks. Every other Source ID locks identically.
+- **An idle connection is closed after 6 seconds without a `Keep-Alive`
+  header.** Node closed it at the same moment and advertised `timeout=5`.
 - **A request still being served when the process is told to stop is given 12
   seconds from the signal**, then the process exits. Node stayed alive on its
   open connections until the platform killed it, 15 seconds after the signal
