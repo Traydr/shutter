@@ -1,5 +1,4 @@
-import type { Attributes } from "@opentelemetry/api";
-import { type LogAttributes, SeverityNumber } from "@opentelemetry/api-logs";
+import { type Attributes, SeverityNumber } from "@opentelemetry/api";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { CompressionAlgorithm } from "@opentelemetry/otlp-exporter-base";
 import { resourceFromAttributes } from "@opentelemetry/resources";
@@ -97,9 +96,9 @@ const EVENT_FIELD_PROJECTIONS = {
 
 interface ProjectedEvent {
   /** The flat record written to stdout through pino. */
-  stdout: LogAttributes;
+  stdout: Attributes;
   /** The same fields under their OpenTelemetry semantic-convention names. */
-  attributes: LogAttributes;
+  attributes: Attributes;
 }
 
 function isProjectedField(field: string): field is OptionalOperationalEventField {
@@ -107,8 +106,8 @@ function isProjectedField(field: string): field is OptionalOperationalEventField
 }
 
 function projectEvent(event: OperationalEvent): ProjectedEvent {
-  const stdout: LogAttributes = { event: event.event };
-  const attributes: LogAttributes = { "event.name": event.event };
+  const stdout: Attributes = { event: event.event };
+  const attributes: Attributes = { "event.name": event.event };
   for (const [field, value] of Object.entries(event)) {
     if (!isProjectedField(field) || value === undefined) continue;
     stdout[field] = value;

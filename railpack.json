@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.railpack.com",
   "packages": {
-    "pnpm": "12.10.1"
+    "pnpm": "12.26.0"
   },
   "steps": {
     "install": {

@@ -245,7 +245,7 @@ A few properties fall out of those decisions:
 
 ## Development
 
-TypeScript workspace on Node 24 and pnpm 12.
+TypeScript workspace on Node 26 and pnpm 12.
 
 ```sh
 pnpm install --frozen-lockfile
