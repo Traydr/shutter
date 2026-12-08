@@ -66,14 +66,14 @@ export const getOverview = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 export const getSpace = createServerFn({ method: "GET" })
-  .inputValidator(spaceInput)
+  .validator(spaceInput)
   .handler(async ({ data }) => {
     const api = await server();
     return controlResult(() => api.space(data.spaceId));
   });
 
 export const createSpace = createServerFn({ method: "POST" })
-  .inputValidator(bodyInput)
+  .validator(bodyInput)
   .handler(async ({ data }) => {
     const api = await server();
     return parsedResult(CREATE_SPACE_REQUEST_SCHEMA, data.body, (policy) =>
@@ -88,7 +88,7 @@ export const createSpace = createServerFn({ method: "POST" })
   });
 
 export const updateSpacePolicy = createServerFn({ method: "POST" })
-  .inputValidator(spaceBodyInput)
+  .validator(spaceBodyInput)
   .handler(async ({ data }) => {
     const api = await server();
     return parsedResult(UPDATE_SPACE_POLICY_REQUEST_SCHEMA, data.body, (update) =>
@@ -101,14 +101,14 @@ export const updateSpacePolicy = createServerFn({ method: "POST" })
   });
 
 export const decommissionSpace = createServerFn({ method: "POST" })
-  .inputValidator(spaceInput)
+  .validator(spaceInput)
   .handler(async ({ data }) => {
     const api = await server();
     return controlResult(() => api.decommissionSpace(data.spaceId));
   });
 
 export const createResolver = createServerFn({ method: "POST" })
-  .inputValidator(spaceBodyInput)
+  .validator(spaceBodyInput)
   .handler(async ({ data }) => {
     const api = await server();
     return parsedResult(RESOLVER_REQUEST_SCHEMA, data.body, (request) =>
@@ -117,7 +117,7 @@ export const createResolver = createServerFn({ method: "POST" })
   });
 
 export const replaceResolver = createServerFn({ method: "POST" })
-  .inputValidator(resolverBodyInput)
+  .validator(resolverBodyInput)
   .handler(async ({ data }) => {
     const api = await server();
     return parsedResult(RESOLVER_REQUEST_SCHEMA, data.body, (request) =>
@@ -126,14 +126,14 @@ export const replaceResolver = createServerFn({ method: "POST" })
   });
 
 export const removeResolver = createServerFn({ method: "POST" })
-  .inputValidator(resolverInput)
+  .validator(resolverInput)
   .handler(async ({ data }) => {
     const api = await server();
     return controlResult(() => api.removeResolver(data.spaceId, data.resolverId));
   });
 
 export const testResolver = createServerFn({ method: "POST" })
-  .inputValidator(resolverBodyInput)
+  .validator(resolverBodyInput)
   .handler(async ({ data }) => {
     const api = await server();
     return parsedResult(TEST_RESOLVER_REQUEST_SCHEMA, data.body, (request) =>
@@ -142,7 +142,7 @@ export const testResolver = createServerFn({ method: "POST" })
   });
 
 export const issueApiToken = createServerFn({ method: "POST" })
-  .inputValidator(spaceBodyInput)
+  .validator(spaceBodyInput)
   .handler(async ({ data }) => {
     const api = await server();
     return parsedResult(ISSUE_API_TOKEN_REQUEST_SCHEMA, data.body, (request) =>
@@ -151,14 +151,14 @@ export const issueApiToken = createServerFn({ method: "POST" })
   });
 
 export const revokeApiToken = createServerFn({ method: "POST" })
-  .inputValidator(spaceInput.extend({ tokenId: z.int().positive() }))
+  .validator(spaceInput.extend({ tokenId: z.int().positive() }))
   .handler(async ({ data }) => {
     const api = await server();
     return controlResult(() => api.revokeApiToken(data.spaceId, data.tokenId));
   });
 
 export const addCapabilityKey = createServerFn({ method: "POST" })
-  .inputValidator(spaceBodyInput)
+  .validator(spaceBodyInput)
   .handler(async ({ data }) => {
     const api = await server();
     return parsedResult(ADD_CAPABILITY_KEY_REQUEST_SCHEMA, data.body, (request) =>
@@ -167,7 +167,7 @@ export const addCapabilityKey = createServerFn({ method: "POST" })
   });
 
 export const disableCapabilityKey = createServerFn({ method: "POST" })
-  .inputValidator(spaceInput.extend({ keyId: z.string().min(1) }))
+  .validator(spaceInput.extend({ keyId: z.string().min(1) }))
   .handler(async ({ data }) => {
     const api = await server();
     return controlResult(() => api.disableCapabilityKey(data.spaceId, data.keyId));

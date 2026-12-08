@@ -11,6 +11,7 @@ export function getRouter() {
     context: { queryClient },
     defaultPreload: "intent",
     scrollRestoration: true,
+    // biome-ignore lint/correctness/noComponentHookFactories: Start calls getRouter once per router, so Wrap is stable for that router's lifetime and closes over its own QueryClient
     Wrap: ({ children }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),

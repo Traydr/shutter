@@ -11,3 +11,8 @@ packages:
   - "apps/*"
   - "packages/*"
   - "assets"
+permissions:
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/react-start":
+    skills: false
