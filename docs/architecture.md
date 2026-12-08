@@ -73,9 +73,10 @@ authorization to remain under quota.
 
 ## Implementation stack
 
-Shutter is a TypeScript pnpm workspace. Shutter Control and both Executors run
-on Node with Hono; Drizzle manages the Postgres job schema; R2 is the Media
-Store; imgproxy remains a separate upstream container image.
+Shutter is a TypeScript pnpm workspace. Shutter Control runs on Node with Hono;
+Drizzle manages the Postgres job schema; R2 is the Media Store; imgproxy remains
+a separate upstream container image. The deployed Executors are Go, in a module
+outside the workspace, `apps/executor-go` (ADR 0035).
 
 The Cloudflare edge app is a web-native Hono Worker. It uses `wrangler.jsonc` for
 deployment configuration, the official Cloudflare Vite plugin for local workerd
@@ -457,17 +458,21 @@ coming due, or the recovery sweep each request a drain; a request during a
 drain joins it and makes it wake once more before it may stop, so a burst of
 submissions costs one drain. One wake is retried with backoff (1, 2, 4, 8, 16
 seconds) on a refused or reset connection, `502`, or `503`, which is how a
-sleeping Railway service answers while it boots, but never on `401` or another
+Railway service answers while it boots, but never on `401` or another
 client error. Wakes use `node:http`, whose wait for the reply has no
 response-header timeout, on a fresh connection each time, so a long job does
 not look like a failed wake and no idle socket outlives it.
 
-An Executor also runs one invocation as it boots, so the wake that started it
-gets a job done even if Railway refused that request. Invocations run one at a
-time: a wake that arrives during one waits for it, answers `processed` if it
+An Executor also runs one invocation as it boots, so a job that was waiting
+while it deployed or restarted is claimed without a wake. Invocations run one at
+a time: a wake that arrives during one waits for it, answers `processed` if it
 processed a job, and otherwise runs its own invocation, since its job may have
-been submitted after that claim. A boot claim and a few requests to Control
-are an idle Executor's only traffic, so Railway can put it back to sleep.
+been submitted after that claim.
+
+The Executors stay up instead of sleeping (ADR 0035). What an Executor holds
+after a job is mostly the page cache of ffmpeg's and poppler's shared libraries,
+so fifteen seconds after a drain ends it advises the kernel to drop that cache
+and rests under 20 MB.
 
 Retryable failures are woken at their `next_attempt_at` by an in-process timer
 in Control: one per kind, set for the earliest known retry and read back from
@@ -585,10 +590,14 @@ stays on Railway's private network.
 
 ## Workspace boundaries
 
-Deployable apps are `edge`, `control`, `admin`, `executor-video`, and
-`executor-pdf`. Railway builds the Node apps with Railpack and starts each one's
-built entrypoint with `node`, not through pnpm
+Deployable apps are `edge`, `control`, `admin`, and `executor-go`. Railway
+builds the Node apps with Railpack and starts each one's built entrypoint with
+`node`, not through pnpm
 ([`research/railpack-images.md`](./research/railpack-images.md)).
+`executor-go` is a Go module, not a workspace package: it builds both deployed
+Executors from its own Dockerfiles and shares the protocol with the workspace
+only through the fixtures `testkit` generates for it. `executor-video` and
+`executor-pdf` are the Node Executors it replaced; they are no longer deployed.
 Internal packages are `protocol` for Web-standard capability, URL, policy, and
 API contracts; `testkit` for cross-runtime fixtures and conformance helpers; and
 `executor-runtime` for the shared work cycle. Drizzle schema and migrations

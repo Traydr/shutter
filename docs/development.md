@@ -21,6 +21,12 @@ Cloudflare Workers Builds sets `WORKERS_CI=1` and has no Docker support, so
 `scripts/run-workspace-tests.mjs` skips `test:node` there and still runs the
 worker tests plus the rest of the gate. GitHub Actions runs everything.
 
+The Go Executors in `apps/executor-go` are outside the workspace and outside
+`pnpm check`. `pnpm test:go` checks them (`gofmt`, `go vet`, and
+`go test -race`) in a container that carries Go, ffmpeg, and poppler, so it
+needs the container runtime and no local Go toolchain. GitHub Actions runs it
+as its own job.
+
 ## Configuration
 
 Copy `.env.example` to `.env` at the repository root and fill in what you need;
@@ -118,6 +124,36 @@ the agent skill that goes with it.
 The video Executor needs `ffmpeg` on `PATH`; the PDF Executor also needs
 `poppler-utils`.
 
+### The Go Executors
+
+`apps/executor-go` holds the Executors Railway runs
+([ADR 0035](./adr/0035-run-always-on-go-executors-that-release-page-cache.md)):
+a Go 1.27 module with no dependencies outside the standard library. They read
+the same variables as the Node Executors they replaced (`CONTROL_BASE_URL`,
+`EXECUTOR_ROLE_TOKEN`, the `S3_*` set, and `PORT`) and answer the same routes.
+The Node Executors above remain for local use and are not deployed.
+
+```sh
+pnpm test:go                                             # the full check, in a container
+cd apps/executor-go && go test ./...                     # with a local Go toolchain
+docker build -f apps/executor-go/video.Dockerfile .      # the image Railway builds
+```
+
+Run with a local toolchain, a test that needs ffmpeg or poppler skips when the
+tool is missing, unless `SHUTTER_REQUIRE_MEDIA_TOOLS` is set. The object store
+test runs against a real S3-compatible store when `SHUTTER_TEST_S3_ENDPOINT`,
+`SHUTTER_TEST_S3_BUCKET`, `SHUTTER_TEST_S3_ACCESS_KEY_ID`, and
+`SHUTTER_TEST_S3_SECRET_ACCESS_KEY` are set.
+
+The Go protocol tests read
+`apps/executor-go/internal/protocol/testdata/executor-port.json`, which
+`@shutter/testkit` generates from the TypeScript protocol. `pnpm test:node`
+fails when that file is stale; regenerate it and then make the Go tests pass:
+
+```sh
+UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node
+```
+
 ## Repository conventions
 
 - **Edge runtime boundary.** `scripts/check-edge-boundary.mjs` fails the build
@@ -136,10 +172,13 @@ The video Executor needs `ffmpeg` on `PATH`; the PDF Executor also needs
   (`node apps/control/dist/index.js`), never `pnpm … start`, so Node is PID 1
   and receives SIGTERM itself. The `start` scripts remain for local use. The
   reasoning and measurements are in
-  [research/railpack-images.md](./research/railpack-images.md).
+  [research/railpack-images.md](./research/railpack-images.md). The
+  Executors are the exception: each builds from its Dockerfile in
+  `apps/executor-go` and starts the binary that Dockerfile installs.
 - **Versioned protocol.** URLs and capabilities carry an explicit `v1`, so
   incompatible drift fails closed rather than degrading. Cross-consumer
-  behavior is pinned by fixtures in `@shutter/testkit`.
+  behavior is pinned by fixtures in `@shutter/testkit`, including the ones it
+  generates for the Go Executors.
 - **Formatting and linting** are Biome (`pnpm format`) plus Oxlint running the
   local anti-slop plugin (`tools/oxlint/anti-slop/`, configured in
   `.oxlintrc.json`). The plugin rejects unparsed `unknown` inputs, `typeof`

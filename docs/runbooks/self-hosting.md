@@ -49,9 +49,19 @@ The Node services build with Railpack from the root `railpack.json` and prune
 devDependencies from their images (`RAILPACK_PRUNE_DEPS`). imgproxy runs four
 workers and jemalloc, is capped at 2 vCPU and 2 GB, and gets 50 seconds to
 finish in-flight renders when it redeploys. That is longer than its 45-second
-request timeout. If Railway's imgproxy memory graph rises toward the cap under
+request timeout. `MALLOC_CONF` makes jemalloc return freed pages to the kernel
+at once, so an idle imgproxy rests near its floor instead of holding its last
+burst. If Railway's imgproxy memory graph rises toward the cap under
 real traffic, raise the cap or lower the workers in `.railway/railway.ts`
 rather than removing either bound.
+
+The two Executors are Go
+([ADR 0035](../adr/0035-run-always-on-go-executors-that-release-page-cache.md)).
+Railway builds each from its Dockerfile in `apps/executor-go` and keeps it
+running; neither sleeps. An Executor's memory graph should rise by about 200 MB
+while it works and fall under 20 MB within half a minute of the queue emptying.
+After a deploy that changes them, submit one video and one PDF job and confirm
+each reaches `ready`.
 
 ## Edge
 

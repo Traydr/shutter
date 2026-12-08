@@ -16,6 +16,9 @@ import {
 import { parseDeploymentInput } from "./deployment-input.ts";
 
 const nodePort = 8080;
+const executorPort = 8080;
+/** Where both Executor Dockerfiles install their binary. */
+const executorBinary = "/usr/local/bin/executor";
 const imgproxyPort = 8080;
 /** imgproxy's budget for one whole request: queueing, the source download, and rendering. */
 const imgproxyTimeoutSeconds = 45;
@@ -25,11 +28,11 @@ const workspaceWatchPatterns = [
   "/pnpm-workspace.yaml",
   "/railpack.json",
 ];
-const executorWatchPatterns = [
-  "/packages/executor-runtime/**",
-  "/packages/protocol/**",
-  ...workspaceWatchPatterns,
-];
+
+const executors = {
+  pdf: { name: "Shutter-Executor-PDF", roleToken: "PDF_EXECUTOR_TOKEN" },
+  video: { name: "Shutter-Executor-Video", roleToken: "VIDEO_EXECUTOR_TOKEN" },
+} as const;
 
 /** The variables of one service as the Railway SDK accepts them. */
 type ServiceEnv = NonNullable<ServiceConfigInput["env"]>;
@@ -170,9 +173,9 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
     IMGPROXY_BASE_URL: `http://\${{Shutter-Imgproxy.RAILWAY_PRIVATE_DOMAIN}}:${imgproxyPort}`,
     IMGPROXY_ALLOWED_SOURCES: Imgproxy.env.IMGPROXY_ALLOWED_SOURCES,
     NODE_ENV: "production",
-    PDF_EXECUTOR_BASE_URL: `http://\${{Shutter-Executor-PDF.RAILWAY_PRIVATE_DOMAIN}}:${nodePort}`,
+    PDF_EXECUTOR_BASE_URL: `http://\${{Shutter-Executor-PDF.RAILWAY_PRIVATE_DOMAIN}}:${executorPort}`,
     PORT: String(nodePort),
-    VIDEO_EXECUTOR_BASE_URL: `http://\${{Shutter-Executor-Video.RAILWAY_PRIVATE_DOMAIN}}:${nodePort}`,
+    VIDEO_EXECUTOR_BASE_URL: `http://\${{Shutter-Executor-Video.RAILWAY_PRIVATE_DOMAIN}}:${executorPort}`,
     ...controlSecretEnv,
     ...observabilityEnv,
     ...s3Env,
@@ -244,57 +247,43 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
     },
   });
 
-  const executorEnvironment = (roleToken: "PDF_EXECUTOR_TOKEN" | "VIDEO_EXECUTOR_TOKEN") => {
-    const values: ServiceEnv = {
+  // The Executors are Go (docs/adr/0035), each built from its own Dockerfile.
+  // They run all the time instead of sleeping: a wake then costs no cold start,
+  // and an idle one holds under 20 MB because it gives back the page cache its
+  // media tools leave behind.
+  const executor = (kind: "pdf" | "video") => {
+    const { name, roleToken } = executors[kind];
+    const env: ServiceEnv = {
       CONTROL_BASE_URL: `http://\${{Shutter-Control.RAILWAY_PRIVATE_DOMAIN}}:${nodePort}`,
-      NODE_ENV: "production",
-      PORT: String(nodePort),
+      PORT: String(executorPort),
       ...s3Env,
-      ...railpackEnv,
     };
-    if (seeded) values.EXECUTOR_ROLE_TOKEN = ref(Control, roleToken);
-    return values;
+    if (seeded) env.EXECUTOR_ROLE_TOKEN = ref(Control, roleToken);
+
+    return service(name, {
+      source: repository,
+      build: {
+        builder: "DOCKERFILE",
+        dockerfilePath: `apps/executor-go/${kind}.Dockerfile`,
+        watchPatterns: ["/apps/executor-go/**"],
+        // Railway keeps a command that is merely left out, and these services
+        // ran the Node Executors: clear their Railpack build command.
+        buildCommand: null,
+      },
+      // The same as the Dockerfile's ENTRYPOINT, stated so the Node start
+      // command these services had cannot survive in its place.
+      start: executorBinary,
+      // Stated rather than left out: these services slept as Node Executors.
+      deploy: { sleepApplication: false },
+      replicas: { [input.railwayRegion]: 1 },
+      healthcheck: "/healthz",
+      healthcheckTimeout: 30,
+      networking: { privateNetworkEndpoint: `shutter-executor-${kind}` },
+      env,
+    });
   };
-
-  const VideoExecutor = service("Shutter-Executor-Video", {
-    source: repository,
-    build: {
-      builder: "RAILPACK",
-      buildEnvironment: "V3",
-      buildCommand: "pnpm --filter @shutter/executor-video... build",
-      watchPatterns: ["/apps/executor-video/**", ...executorWatchPatterns],
-    },
-    start: "node apps/executor-video/dist/index.js",
-    replicas: { [input.railwayRegion]: 1 },
-    healthcheck: "/healthz",
-    healthcheckTimeout: 30,
-    deploy: { sleepApplication: true },
-    networking: { privateNetworkEndpoint: "shutter-executor-video" },
-    env: {
-      ...executorEnvironment("VIDEO_EXECUTOR_TOKEN"),
-      RAILPACK_DEPLOY_APT_PACKAGES: "ffmpeg",
-    },
-  });
-
-  const PdfExecutor = service("Shutter-Executor-PDF", {
-    source: repository,
-    build: {
-      builder: "RAILPACK",
-      buildEnvironment: "V3",
-      buildCommand: "pnpm --filter @shutter/executor-pdf... build",
-      watchPatterns: ["/apps/executor-pdf/**", ...executorWatchPatterns],
-    },
-    start: "node apps/executor-pdf/dist/index.js",
-    replicas: { [input.railwayRegion]: 1 },
-    healthcheck: "/healthz",
-    healthcheckTimeout: 30,
-    deploy: { sleepApplication: true },
-    networking: { privateNetworkEndpoint: "shutter-executor-pdf" },
-    env: {
-      ...executorEnvironment("PDF_EXECUTOR_TOKEN"),
-      RAILPACK_DEPLOY_APT_PACKAGES: "ffmpeg poppler-utils",
-    },
-  });
+  const VideoExecutor = executor("video");
+  const PdfExecutor = executor("pdf");
 
   const Delivery = group("Delivery", [Control, Admin, Imgproxy, VideoExecutor, PdfExecutor]);
   return project(input.projectName, {
