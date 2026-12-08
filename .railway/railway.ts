@@ -68,6 +68,12 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
     ? preserved(["IMGPROXY_KEY", "IMGPROXY_SALT", "IMGPROXY_SECRET"])
     : {};
 
+  // Every service is capped at 2 vCPU and 2 GB. Without a cap a container may
+  // use the plan's maximum, so a runaway one is billed for it before anyone
+  // notices. The Postgres service takes the same cap, set on the service in
+  // Railway because postgres() has no option for it.
+  const serviceLimit = { containers: { cpu: 2, memoryBytes: 2 * 1024 ** 3 } };
+
   // imgproxy fetches every source over HTTPS, Master Previews included: Control
   // presigns those R2 reads itself. The renderer of untrusted images therefore
   // holds no Media Store credential.
@@ -83,9 +89,8 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
       // bounded by IMGPROXY_TIMEOUT, so a redeploy (an allowlist change, for
       // one) only has to wait that long before Railway's SIGKILL.
       drainingSeconds: imgproxyTimeoutSeconds + 5,
-      // Without a cap the container may use the plan's maximum, and imgproxy
-      // sizes its default worker pool from the CPUs it is allowed.
-      limitOverride: { containers: { cpu: 2, memoryBytes: 2 * 1024 ** 3 } },
+      // imgproxy sizes its default worker pool from the CPUs it is allowed.
+      limitOverride: serviceLimit,
     },
     networking: { privateNetworkEndpoint: "shutter-imgproxy" },
     env: {
@@ -204,7 +209,7 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
     replicas: { [input.railwayRegion]: 1 },
     healthcheck: "/healthz",
     healthcheckTimeout: 30,
-    deploy: { drainingSeconds: 15 },
+    deploy: { drainingSeconds: 15, limitOverride: serviceLimit },
     networking: { privateNetworkEndpoint: "shutter-control" },
     domains: [{ domain: input.controlDomain, port: controlPort }],
     env: controlEnv,
@@ -243,7 +248,7 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
     // until Railway's SIGKILL, so the admin application starts without it.
     start: "env -u CI node apps/admin/.output/server/index.mjs",
     replicas: { [input.railwayRegion]: 1 },
-    deploy: { sleepApplication: true },
+    deploy: { sleepApplication: true, limitOverride: serviceLimit },
     networking: { privateNetworkEndpoint: "shutter-admin" },
     domains: [{ domain: input.adminDomain, port: nodePort }],
     env: {
@@ -283,7 +288,7 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
       // command these services had cannot survive in its place.
       start: executorBinary,
       // Stated rather than left out: these services slept as Node Executors.
-      deploy: { sleepApplication: false },
+      deploy: { sleepApplication: false, limitOverride: serviceLimit },
       replicas: { [input.railwayRegion]: 1 },
       healthcheck: "/healthz",
       healthcheckTimeout: 30,

@@ -152,6 +152,24 @@ describe("deployment configuration", () => {
     expect(control.variables.ADMIN_BOOTSTRAP_TOKEN).toBeUndefined();
   });
 
+  it("caps every service at 2 vCPU and 2 GB", () => {
+    const project = projectFor({ ...commonEnvironment, SHUTTER_SECRETS_SEEDED: "true" });
+
+    // Without a cap a container may use the plan's maximum. Postgres takes the
+    // same cap on the service in Railway, because postgres() has no option for it.
+    for (const name of [
+      "Shutter-Control",
+      "Shutter-Admin",
+      "Shutter-Imgproxy",
+      "Shutter-Executor-Video",
+      "Shutter-Executor-PDF",
+    ]) {
+      expect(service(project, name).deploy?.limitOverride, name).toEqual({
+        containers: { cpu: 2, memoryBytes: 2_147_483_648 },
+      });
+    }
+  });
+
   it("starts the admin application's built entrypoint with node, from a pruned image", () => {
     const admin = service(projectFor({ ...commonEnvironment }), "Shutter-Admin");
 
@@ -178,6 +196,7 @@ describe("deployment configuration", () => {
       preDeployCommand: ["/usr/local/bin/control predeploy"],
       healthcheckPath: "/healthz",
       healthcheckTimeout: 30,
+      limitOverride: { containers: { cpu: 2, memoryBytes: 2_147_483_648 } },
       multiRegionConfig: { "us-west2": { numReplicas: 1 } },
     });
     expect(control.networking).toEqual({
@@ -333,6 +352,7 @@ describe("deployment configuration", () => {
         startCommand: "/usr/local/bin/executor",
         healthcheckPath: "/healthz",
         healthcheckTimeout: 30,
+        limitOverride: { containers: { cpu: 2, memoryBytes: 2_147_483_648 } },
         multiRegionConfig: { "us-west2": { numReplicas: 1 } },
       });
       expect(executor.networking).toEqual({ privateNetworkEndpoint: `shutter-executor-${kind}` });
