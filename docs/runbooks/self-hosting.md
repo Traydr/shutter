@@ -45,9 +45,15 @@ exist, set `SHUTTER_SECRETS_SEEDED=true` in the input so later plans
 volume name as `SHUTTER_JOBS_VOLUME_NAME` after the first apply so the plan
 keeps declaring it.
 
+Every service is capped at 2 vCPU and 2 GB, so a runaway container cannot use
+the plan's maximum. `.railway/railway.ts` sets the cap on Control, the admin
+application, imgproxy, and both Executors. `postgres()` has no option for it,
+so set the same cap on the Postgres service in Railway (Settings, Resource
+Limits) once after the first apply. Later applies leave it alone.
+
 The admin application builds with Railpack from the root `railpack.json` and
 prunes devDependencies from its image (`RAILPACK_PRUNE_DEPS`). imgproxy runs four
-workers and jemalloc, is capped at 2 vCPU and 2 GB, and gets 50 seconds to
+workers and jemalloc and gets 50 seconds to
 finish in-flight renders when it redeploys. That is longer than its 45-second
 request timeout. `MALLOC_CONF` makes jemalloc return freed pages to the kernel
 at once, so an idle imgproxy rests near its floor instead of holding its last
