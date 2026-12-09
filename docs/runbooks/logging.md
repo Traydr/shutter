@@ -171,7 +171,7 @@ ORDER BY p95_ms DESC;
 
 ## Deployment and verification
 
-1. Run `pnpm check` with the Docker-backed Postgres tests available.
+1. Run `pnpm check` and `pnpm test:go`.
 2. Run `railway config plan` and confirm that only Control environment values,
    its 15-second drain window, and the new package deployment are changing.
 3. Apply the plan only after explicit review and authorization.

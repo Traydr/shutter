@@ -73,7 +73,8 @@ be deployed with that release once before any later one.
   `packages/executor-runtime` are legacy. `apps/control` keeps its Drizzle
   schema, frozen at the baseline, to run its own tests, and it stays in the
   gate because those tests generate the fixtures and the recorded scenario the
-  Go tests read. It is removed when those have another home.
+  Go tests read. It is removed when those have another home, which ADR 0038
+  did.
 - The recorded HTTP scenario stays as the Node Control answered it. A response
   the Go Control changes on purpose is named in `deliberateDeviations` in
   `apps/go/internal/app/parity_test.go` and tested in Go. ADR 0036 required

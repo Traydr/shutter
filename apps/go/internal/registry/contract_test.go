@@ -11,7 +11,7 @@ import (
 	"shutter/internal/protocol"
 )
 
-// The Space Registry contract, ported from apps/control/test/space-registry-contract.ts.
+// The Space Registry contract, ported from the Node Control's contract suite.
 
 var contractPolicy = protocol.SpacePolicy{
 	ID:                   "contract-private",

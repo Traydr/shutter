@@ -3,10 +3,6 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { parseDeploymentInput } from "../.railway/deployment-input.ts";
 import { buildRailwayProject } from "../.railway/railway.ts";
-import {
-  IMGPROXY_IDLE_SOCKET_TIMEOUT_MS,
-  IMGPROXY_REQUEST_TIMEOUT_MS,
-} from "../apps/control/src/imgproxy.ts";
 
 const commonEnvironment = {
   SHUTTER_PROJECT_NAME: "example-shutter",
@@ -487,8 +483,5 @@ describe("deployment configuration", () => {
     // Control drops an idle connection before imgproxy's 10-second default closes it.
     expect(imgproxy.variables.IMGPROXY_KEEP_ALIVE_TIMEOUT).toBeUndefined();
     expect(seconds("IdleSocketTimeout")).toBeLessThan(10);
-    // The Node Control, kept for a rollback, holds the same two bounds.
-    expect(IMGPROXY_REQUEST_TIMEOUT_MS).toBe(seconds("RequestTimeout") * 1_000);
-    expect(IMGPROXY_IDLE_SOCKET_TIMEOUT_MS).toBe(seconds("IdleSocketTimeout") * 1_000);
   });
 });

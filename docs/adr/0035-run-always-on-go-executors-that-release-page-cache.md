@@ -9,7 +9,7 @@ wake route with the same role token and make the same claim, heartbeat,
 complete, and fail calls, so ADR 0004 and ADR 0032 stand unchanged and Control
 cannot tell the difference. The Node Executors remain in the workspace,
 undeployed; reverting the two service definitions in `.railway/railway.ts`
-restores them.
+restores them. ADR 0038 later removed them.
 
 Sleeping was how an Executor avoided paying for idle memory, and it cost a cold
 start on the first job of every drain: Railway answers a sleeping service with a

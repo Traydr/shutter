@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 
-// Cloudflare Workers Builds sets WORKERS_CI=1 and has no Docker/cgroup support
-// for Postgres testcontainers. Skip Node tests there; keep the full gate locally.
+// Cloudflare Workers Builds sets WORKERS_CI=1. It builds and deploys the Worker,
+// so it runs the Worker's tests and leaves the Node suite to the local gate.
 const skipNodeTests = process.env.WORKERS_CI === "1";
 const steps = skipNodeTests
   ? [["pnpm", ["test:worker"]]]
@@ -11,7 +11,7 @@ const steps = skipNodeTests
     ];
 
 if (skipNodeTests) {
-  console.log("WORKERS_CI=1: skipping Docker-backed pnpm test:node");
+  console.log("WORKERS_CI=1: skipping pnpm test:node");
 }
 
 for (const [command, args] of steps) {

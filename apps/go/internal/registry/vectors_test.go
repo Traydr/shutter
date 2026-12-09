@@ -17,8 +17,9 @@ import (
 )
 
 // nodeVectors is testdata/node-vectors.json, which the Node Control's own
-// registry code writes (apps/control/src/spaces/go-port-vectors.test.ts). Both
-// implementations serve the same database, so these pin this one to that one.
+// registry code wrote before that service was removed (ADR 0038). A database
+// the Node Control wrote must still open, so these pin this registry to that
+// one. Nothing regenerates the file and it is never edited.
 type nodeVectors struct {
 	Encryption struct {
 		MasterKey          string `json:"masterKey"`

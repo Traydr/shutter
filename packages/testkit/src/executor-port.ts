@@ -16,8 +16,7 @@ import {
  * The vectors that pin the Go Executors (apps/go) to this protocol.
  * Every expected value is computed here by the TypeScript implementation and
  * written to a JSON file the Go tests read, so the port cannot drift from it
- * unnoticed: `packages/executor-runtime/src/executor-port.test.ts` fails when
- * that file is stale.
+ * unnoticed: `test/go-port.test.ts` fails when that file is stale.
  */
 export interface ExecutorPortFixtures {
   wake: { route: string; replies: { processed: string; idle: string } };

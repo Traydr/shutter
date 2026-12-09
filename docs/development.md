@@ -4,23 +4,21 @@
 
 - Node 26 (`>=26.0.0 <27`, pinned in `.node-version`)
 - pnpm 12 (pinned via `packageManager`)
-- A container runtime — Docker, OrbStack, or Podman — for the TypeScript
-  Control tests, which start a throwaway `postgres:17-alpine` through
-  testcontainers (`apps/control/src/postgres-test-global.ts`), and for
-  `pnpm test:go`
+- A container runtime — Docker, OrbStack, or Podman — for `pnpm test:go` and
+  for the [local Control](#the-admin-application) the admin application is
+  developed against
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` is the full gate: `lint` + `typecheck` + `test` + `build`. Only
-`pnpm test:node` needs a running container runtime; lint, typecheck, build, and
-the worker tests do not.
+`pnpm check` is the full gate: `lint` + `typecheck` + `test` + `build`. It
+needs no container runtime.
 
-Cloudflare Workers Builds sets `WORKERS_CI=1` and has no Docker support, so
-`scripts/run-workspace-tests.mjs` skips `test:node` there and still runs the
-worker tests plus the rest of the gate.
+Cloudflare Workers Builds sets `WORKERS_CI=1`, and
+`scripts/run-workspace-tests.mjs` skips `test:node` there: it runs the worker
+tests plus the rest of the gate.
 
 The Go module in `apps/go`, which holds Control and the Executors, is outside
 the workspace and outside `pnpm check`. `pnpm test:go` checks it (`gofmt`,
@@ -36,10 +34,9 @@ Nothing runs these gates for you. The GitHub Actions workflow in
 ## Configuration
 
 Copy `.env.example` to `.env` at the repository root and fill in what you need;
-`apps/edge/.dev.vars.example` covers the Worker separately. The Node services
-load the root `.env` automatically in dev, and Wrangler loads `.dev.vars`. The
-Go binaries read their process environment and nothing else, so export the file
-before running one (`set -a; source .env; set +a`).
+`apps/edge/.dev.vars.example` covers the Worker separately, and Wrangler loads
+`.dev.vars`. The Go binaries read their process environment and nothing else,
+so export the file before running one (`set -a; source .env; set +a`).
 
 Services are **fail-closed**: a missing variable does not crash startup, but the
 affected route returns 401 or 503 until it is configured. You can bring the
@@ -64,13 +61,6 @@ with:
 ```sh
 pnpm --filter @shutter/edge dev
 ```
-
-The Node services the Go ones replaced (`apps/control`, `apps/executor-video`,
-`apps/executor-pdf`) are legacy. They are not deployed and get no new features.
-They still start with `pnpm --filter <package> dev`, and the Node Control
-migrates with its own Drizzle migrations (`db:migrate`), so give it a database
-of its own: the Go Control cannot share one with it
-([ADR 0037](./adr/0037-own-the-schema-in-go-with-goose.md)).
 
 To exercise the Preview Job API end to end you need Postgres plus
 `DATABASE_URL` and `SHUTTER_ENCRYPTION_KEY`. Run migrations first:
@@ -103,15 +93,19 @@ curl -sS -H "Authorization: Bearer $ADMIN_API_TOKEN" \
 ### The admin application
 
 `apps/admin` is the operator interface, a TanStack Start app that calls
-Control's `/v1/admin` routes from its server. It needs no database. For UI
-work, run the Node Control's development server, which serves only the admin
-API over an in-memory registry, and point the app at it:
+Control's `/v1/admin` routes from its server. It needs no database of its own.
+For UI work, start a local Control and point the app at it:
 
 ```sh
-pnpm --filter @shutter/control dev:admin-api      # http://localhost:3200, seeded
-cp apps/admin/.env.example apps/admin/.env         # matches the dev Control's token
-pnpm --filter @shutter/admin dev                   # http://localhost:3100
+docker compose -f apps/go/dev.compose.yaml up --build   # http://localhost:3200
+cp apps/admin/.env.example apps/admin/.env               # matches the local Control's token
+pnpm --filter @shutter/admin dev                         # http://localhost:3100
 ```
+
+`apps/go/dev.compose.yaml` runs Postgres, the migrations, and Control with only
+the admin API configured. Its Space Registry starts empty, so create a Space in
+the app first, and it lasts until `docker compose -f apps/go/dev.compose.yaml
+down`. The `shutter` CLI works against it too.
 
 Sign in with the `ADMIN_BOOTSTRAP_TOKEN` from `.env`. The same app pointed at
 a deployed Control (`CONTROL_BASE_URL=https://<control-domain>` and its real
@@ -147,8 +141,10 @@ The video Executor needs `ffmpeg` on `PATH`; the PDF Executor also needs
 ([ADR 0035](./adr/0035-run-always-on-go-executors-that-release-page-cache.md)).
 It is one Go 1.27 module with two dependencies outside the standard library,
 both Control's: `pgx`, the Postgres driver, and `goose`, which applies the
-migrations. Each service reads the same variables as the Node service it
-replaced and answers the same routes.
+migrations. Each service reads the same variables and answers the same routes
+as the Node service it replaced, which is why some of its comments say what
+"the Node service" did
+([ADR 0038](./adr/0038-remove-the-node-services.md)).
 
 ```sh
 pnpm test:go                                    # the full check, in a container
@@ -189,17 +185,25 @@ S3-compatible store when `SHUTTER_TEST_S3_ENDPOINT`, `SHUTTER_TEST_S3_BUCKET`,
 set.
 
 The Go code is held to the TypeScript protocol by generated files, not by
-review. `@shutter/testkit` and the tests in `apps/control` compute the expected
-results with the TypeScript implementation and write them under the Go module's
-`testdata` directories: `executor-port.json`, `control-port.json`, and
-`admin-wire.json` in `internal/protocol`, and `node-vectors.json` in
-`internal/registry`. `pnpm test:node` fails when one is stale; regenerate them
-and then make the Go tests pass:
+review. `test/go-port.test.ts` computes the expected results with
+`@shutter/testkit` and `@shutter/admin-api` and writes them to
+`apps/go/internal/protocol/testdata`: `executor-port.json`,
+`control-port.json`, and `admin-wire.json`. `pnpm test:node` fails when one is
+stale; regenerate them and then make the Go tests pass:
 
 ```sh
 UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node
 pnpm test:go
 ```
+
+Two more files were recorded from the Node Control before it was removed, and
+nothing regenerates them: `internal/parity/testdata/scenario.json`, the HTTP
+conversation the Go Control must answer the same way, and
+`internal/registry/testdata/node-vectors.json`, the envelopes, token hashes,
+and rows the Go registry must read and write the same way. Leave both as they
+are. A response the Go Control changes on purpose is named in
+`deliberateDeviations` in `internal/app/parity_test.go`
+([ADR 0038](./adr/0038-remove-the-node-services.md)).
 
 The schema is the [goose](https://github.com/pressly/goose) migrations in
 `apps/go/internal/database/migrations`, which the `control` binary embeds and

@@ -14,8 +14,8 @@ import (
 	"shutter/internal/schema"
 )
 
-// The Postgres adapter's own behaviour, ported from
-// apps/control/src/spaces/postgres-registry.test.ts.
+// The Postgres adapter's own behaviour, ported from the Node Control's tests
+// of its Postgres registry.
 
 var publicPolicy = protocol.SpacePolicy{
 	ID:                   "example-public",

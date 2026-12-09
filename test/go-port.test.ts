@@ -28,14 +28,19 @@ import {
   UPDATE_SPACE_POLICY_REQUEST_SCHEMA,
 } from "@shutter/admin-api";
 import { type JsonObject, type JsonValue, parseSpacePolicy } from "@shutter/protocol";
-import { buildControlPortFixtures, type ControlPortFixtures } from "@shutter/testkit";
+import {
+  buildControlPortFixtures,
+  buildExecutorPortFixtures,
+  type ControlPortFixtures,
+  type ExecutorPortFixtures,
+} from "@shutter/testkit";
 import { expect, it } from "vitest";
 
-const TESTDATA = new URL("../../go/internal/protocol/testdata/", import.meta.url);
+const TESTDATA = new URL("../apps/go/internal/protocol/testdata/", import.meta.url);
 
 async function expectCurrent(
   file: string,
-  fixtures: ControlPortFixtures | AdminWireFixtures,
+  fixtures: ControlPortFixtures | ExecutorPortFixtures | AdminWireFixtures,
 ): Promise<void> {
   const path = fileURLToPath(new URL(file, TESTDATA));
   const expected = `${JSON.stringify(fixtures, null, 2)}\n`;
@@ -45,14 +50,18 @@ async function expectCurrent(
 }
 
 /**
- * The Go Control's protocol tests read this file. It is generated from the
- * TypeScript protocol, so a protocol change that reaches Control shows up here
- * first. Regenerate it with:
+ * The Go services' protocol tests read these files. Each is generated from the
+ * TypeScript protocol, so a protocol change that reaches Control or an
+ * Executor shows up here first. Regenerate them with:
  *
  *   UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node
  */
 it("keeps the Go Control's protocol fixtures current", async () => {
   await expectCurrent("control-port.json", await buildControlPortFixtures());
+});
+
+it("keeps the Go Executors' protocol fixtures current", async () => {
+  await expectCurrent("executor-port.json", await buildExecutorPortFixtures());
 });
 
 // The admin wire. Request bodies travel as JSON text, so the Go side decodes
