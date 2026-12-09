@@ -13,9 +13,9 @@ for its own account like any other Worker project.
 - A Cloudflare zone for the Control and Edge custom domains, and an R2 bucket
   with the lifecycle rule in `infra/cloudflare/r2-lifecycle.json`.
 - Wrangler and Railway CLI sessions for the target accounts.
-- Node 26, pnpm 12, and a running container runtime.
+- Node 26, pnpm 12, and a running container runtime for `pnpm test:go`.
 
-Run `pnpm check` before deployment.
+Run `pnpm check` and `pnpm test:go` before deployment.
 
 ## Railway
 
@@ -211,7 +211,7 @@ release can run with. Otherwise fix a bad release with a new one. The last
 release from before goose cannot be redeployed at all: its migration step
 fails and the running release keeps serving.
 
-The Node Control (`apps/control`) is not a rollback path. The Go Control owns
-the schema and records its migrations with goose
-([ADR 0037](../adr/0037-own-the-schema-in-go-with-goose.md)), which the Node
-service's Drizzle migrator does not read.
+There is no Node Control to roll back to. It was removed from the repository
+([ADR 0038](../adr/0038-remove-the-node-services.md)), and a release old enough
+to have it cannot use a database goose migrates
+([ADR 0037](../adr/0037-own-the-schema-in-go-with-goose.md)).

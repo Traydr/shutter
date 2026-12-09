@@ -6,16 +6,10 @@ permissions:
     skills: false
   '@tanstack/react-start':
     skills: false
-  cpu-features:
-    build: false
   esbuild:
     build: true
-  protobufjs:
-    build: false
   sharp:
     build: true
-  ssh2:
-    build: false
   workerd:
     build: true
 packages:

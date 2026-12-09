@@ -233,15 +233,12 @@ A few properties fall out of those decisions:
 |---|---|
 | `apps/edge` | Cloudflare Worker: capability validation, private cache, R2 reads |
 | `apps/go` | The origin services, in Go: Control (job API, ledger, Space Registry, purge, imgproxy signing, admin API) and the video and PDF Executors |
-| `apps/control` | Legacy: the Node Control the Go one replaced. Not deployed. Its tests generate the fixtures the Go tests read |
 | `apps/admin` | Operator interface (TanStack Start); talks to Control's admin API |
 | `apps/cli` | `shutter`, the admin API as a CLI for agents and scripts (Bun-compiled) |
-| `apps/executor-video`, `apps/executor-pdf` | Legacy: the Node Executors the Go ones replaced. Not deployed |
 | `packages/protocol` | Capability crypto, URL construction, cache identity |
 | `packages/client` | Server-side client for consuming applications: capabilities, delivery URLs, Preview Jobs, purge |
-| `packages/testkit` | Cross-consumer conformance fixtures |
-| `packages/executor-runtime` | Legacy: the work cycle the Node Executors share |
-| `packages/observability-node` | Structured logging and OTLP export for Node services |
+| `packages/admin-api` | The admin API's wire schemas and a typed client, shared by the admin application and the CLI |
+| `packages/testkit` | Cross-consumer conformance fixtures, and the fixtures the Go services are tested against |
 
 ## Development
 
@@ -255,12 +252,10 @@ pnpm test:go
 ```
 
 `pnpm check` runs formatting, the runtime-boundary lint, configuration tests,
-TypeScript, the Node and `workerd` test suites, and every application build. The
-TypeScript Control tests start a throwaway Postgres through testcontainers, so
-`pnpm test` needs a running container runtime (Docker, OrbStack, or Podman).
+TypeScript, the Node and `workerd` test suites, and every application build.
 `pnpm test:go` checks the Go module in a container that brings its own
-toolchain, media tools, and Postgres, so it needs the same runtime and nothing
-else.
+toolchain, media tools, and Postgres, so it needs a running container runtime
+(Docker, OrbStack, or Podman) and nothing else.
 
 To run the services, copy `.env.example` to `.env` (and
 `apps/edge/.dev.vars.example` to `apps/edge/.dev.vars`) and fill in what you

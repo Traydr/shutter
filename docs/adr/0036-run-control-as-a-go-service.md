@@ -20,7 +20,8 @@ the migrations `drizzle-kit` generates from it, the TypeScript routes that
 record the HTTP scenario described below, and the in-memory development server
 the admin application is built against (`dev:admin-api`). It can be deleted once
 the Go service has run in production long enough that nobody would roll back to
-it, and those three have somewhere else to live.
+it, and those three have somewhere else to live. ADR 0038 deleted it and says
+where each went.
 
 ## Why
 

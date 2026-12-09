@@ -59,7 +59,6 @@ export const ADMIN_API_TOKEN_SCHEMA = z.strictObject({
   lastUsedAt: timestamp.optional(),
   revokedAt: timestamp.optional(),
 });
-export type AdminApiToken = z.output<typeof ADMIN_API_TOKEN_SCHEMA>;
 
 export const ADMIN_CAPABILITY_KEY_SCHEMA = z.strictObject({
   id: z.int().positive(),
@@ -67,7 +66,6 @@ export const ADMIN_CAPABILITY_KEY_SCHEMA = z.strictObject({
   acceptedAt: timestamp,
   disabledAt: timestamp.optional(),
 });
-export type AdminCapabilityKey = z.output<typeof ADMIN_CAPABILITY_KEY_SCHEMA>;
 
 /** What the admin may know about a stored `s3` credential: never the secret. */
 export const ADMIN_RESOLVER_CREDENTIAL_SCHEMA = z.strictObject({
@@ -75,7 +73,6 @@ export const ADMIN_RESOLVER_CREDENTIAL_SCHEMA = z.strictObject({
   accessKeyId: z.string(),
   updatedAt: timestamp,
 });
-export type AdminResolverCredential = z.output<typeof ADMIN_RESOLVER_CREDENTIAL_SCHEMA>;
 
 export const EDGE_REFRESH_SCHEMA = z.strictObject({
   generation,
@@ -165,7 +162,6 @@ export const RESOLVER_REQUEST_SCHEMA = z.strictObject({
   credential: resolverCredentialInput.optional(),
 });
 export type ResolverRequest = z.input<typeof RESOLVER_REQUEST_SCHEMA>;
-export type ResolverRequestParsed = z.output<typeof RESOLVER_REQUEST_SCHEMA>;
 
 /** The sample reference the Test panel resolves: one segment per placeholder. */
 export const TEST_RESOLVER_REQUEST_SCHEMA = z.strictObject({
@@ -277,8 +273,8 @@ function issueMessage(issue: z.core.$ZodIssue): string {
 
 /**
  * Parses a decoded JSON document with one of the wire schemas, naming the
- * first issue without echoing submitted text. Both ends use it: Control on
- * request bodies, the client on response bodies.
+ * first issue without echoing submitted text. The client uses it on response
+ * bodies, and the fixtures that pin the Go Control use it on request bodies.
  */
 export function parseWire<Schema extends z.ZodType>(
   schema: Schema,

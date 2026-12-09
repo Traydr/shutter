@@ -1,0 +1,48 @@
+# A local Control for work on the admin application and the CLI: Postgres, the
+# migrations, and Control on http://localhost:3200. Only the admin API is
+# configured, so every other route answers as unconfigured. From the
+# repository root:
+#
+#   docker compose -f apps/go/dev.compose.yaml up --build
+#
+# The Space Registry starts empty and lasts until `down`. Every value below is
+# for this throwaway stack; the admin token matches apps/admin/.env.example.
+name: shutter-dev
+
+x-control: &control
+  build:
+    context: ../..
+    dockerfile: apps/go/control.Dockerfile
+  environment: &control-environment
+    DATABASE_URL: postgres://postgres:postgres@postgres:5432/shutter
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: shutter
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username postgres --dbname shutter"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *control
+    command: ["/usr/local/bin/control", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  control:
+    <<: *control
+    environment:
+      <<: *control-environment
+      ADMIN_API_TOKEN: dev_admin_api_token_0123456789abcdefghijklmnop
+      SHUTTER_ENCRYPTION_KEY: 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+    ports:
+      - "127.0.0.1:3200:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully

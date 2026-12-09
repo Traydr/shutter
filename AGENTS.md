@@ -12,24 +12,16 @@ records are in [docs/architecture.md](./docs/architecture.md) and
 
 ## Before you finish
 
-Run `pnpm check` (`lint` + `typecheck` + `test` + `build`). It needs a running
-container runtime for the TypeScript Control tests; see docs/development.md.
+Run `pnpm check` (`lint` + `typecheck` + `test` + `build`).
 
 `apps/go` is outside the workspace and outside `pnpm check`. After changing it,
-run `pnpm test:go`, which needs only the container runtime: the test image
+run `pnpm test:go`, which needs only a container runtime: the test image
 carries Go, the media tools, and its own Postgres. A change to a protocol
-package, to `apps/control`, or to `assets/` can make the Go module stale, so run
-both gates when you touch either side of that line.
+package, to `packages/admin-api`, or to `assets/` can make the Go module stale,
+so run both gates when you touch either side of that line.
 
 No CI runs these gates. `.github/workflows/ci.yml` starts only by hand, so run
 both locally before a change merges.
-
-`apps/control`, `apps/executor-video`, `apps/executor-pdf`, and
-`packages/executor-runtime` are legacy: the Node services the Go ones replaced
-(ADRs 0035 to 0037). They are not deployed and are not a rollback path. Do not
-add features to them or keep them in step with the Go services. `apps/control`
-stays in the gate because its tests generate the fixtures and the recorded
-scenario the Go tests read, and its `dev:admin-api` server backs admin UI work.
 
 ## Invariants worth restating
 
@@ -47,18 +39,21 @@ rather than showing up in review.
 - Protocol changes are fixture changes. Cross-consumer behavior is pinned in
   `@shutter/testkit`, and URLs and capabilities carry an explicit `v1`. The
   TypeScript protocol is the source of truth for the Go services: the files
-  under `apps/go/**/testdata` are generated from it, never edited by hand.
-  Regenerate them with `UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node`, then
-  make `pnpm test:go` pass.
-- The Go Control answers the HTTP scenario recorded from the Node Control with
-  the same statuses, headers, and bodies. A deliberate change to a response is
-  named in `deliberateDeviations` in `apps/go/internal/app/parity_test.go` with
-  its reason and gets a Go test of its own. The recording is never patched.
+  in `apps/go/internal/protocol/testdata` are generated from it by
+  `test/go-port.test.ts`, never edited by hand. Regenerate them with
+  `UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node`, then make `pnpm test:go`
+  pass.
+- Two files under `apps/go` were recorded from the Node Control before it was
+  removed (ADR 0038) and nothing can regenerate them:
+  `internal/parity/testdata/scenario.json` and
+  `internal/registry/testdata/node-vectors.json`. Never edit either. The Go
+  Control answers the recorded scenario with the same statuses, headers, and
+  bodies. A deliberate change to a response is named in `deliberateDeviations`
+  in `apps/go/internal/app/parity_test.go` with its reason and gets a Go test
+  of its own.
 - The schema is the goose migrations in
   `apps/go/internal/database/migrations` (ADR 0037). A schema change is a new
-  numbered SQL file there. Never edit a migration that has been deployed, and
-  never run the Node Control's Drizzle migrations against a database the Go
-  Control migrates.
+  numbered SQL file there. Never edit a migration that has been deployed.
 - The Go module carries copies of the favicons in `assets/`. Change the source
   and copy it; `test/go-module.test.ts` says when the copy is stale.
 - Logging is allowlisted and redacted. Never add raw paths, queries, headers,
@@ -70,8 +65,8 @@ If a sandbox ships an older Node than `.node-version` requires, `vite` and
 `@cloudflare/vite-plugin` fail with `does not provide an export named
 'registerHooks'`. Put a Node that satisfies `>=26.0.0 <27` on `PATH` first.
 
-Where the Docker daemon is not auto-started, start it before `pnpm test:node`
-and make the socket usable by the test process, for example:
+Where the Docker daemon is not auto-started, start it before `pnpm test:go`
+and make the socket usable by the build, for example:
 
 ```sh
 sudo dockerd >/tmp/dockerd.log 2>&1 &   # wait until `docker info` succeeds

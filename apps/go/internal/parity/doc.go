@@ -1,14 +1,14 @@
 // Package parity replays the recorded HTTP scenario that states, request by
 // request, what it means for the Go Control to be the same service as the
-// Node Control it replaces.
+// Node Control it replaced.
 //
-// The scenario (testdata/scenario.json) is recorded by running the real Node
-// Control over real Postgres: apps/control/src/go-parity.test.ts sends every
-// step of the script in go-parity-scenario.ts and writes down the status,
-// the headers, and the body bytes that came back. The same test fails when
-// the checked-in file is stale; regenerate it with
-//
-//	UPDATE_EXECUTOR_PORT_FIXTURES=1 pnpm test:node
+// The scenario (testdata/scenario.json) was recorded by running the real Node
+// Control over real Postgres: a test sent every step of a script and wrote
+// down the status, the headers, and the body bytes that came back. The Node
+// Control and its recorder have since been removed (ADR 0038), so the file is
+// fixed: nothing regenerates it and it is never edited. An answer this
+// service changes on purpose is named in deliberateDeviations in
+// internal/app/parity_test.go.
 //
 // A test builds the Go Control the way the file's config says, hands its
 // handler to [Scenario.Replay], and every step whose answer differs is

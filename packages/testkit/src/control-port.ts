@@ -55,7 +55,7 @@ import { issueSourceCapabilityWithIv } from "@shutter/protocol/testing";
  * The vectors that pin the Go Control (apps/go) to this protocol. Every
  * expected value is computed here by the TypeScript implementation and written
  * to a JSON file the Go tests read, so the port cannot drift from it
- * unnoticed: `control-port.test.ts` fails when that file is stale.
+ * unnoticed: `test/go-port.test.ts` fails when that file is stale.
  *
  * Documents travel as JSON text, not as values, so the Go side decodes the
  * exact bytes: key order and number spelling decide which issue is first.

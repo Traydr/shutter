@@ -22,13 +22,16 @@
     "test:go": "docker build --file apps/go/test.Dockerfile .",
     "test:node": "pnpm build:packages && vitest run --config vitest.node.config.ts",
     "test:worker": "pnpm build:packages && pnpm --filter @shutter/edge test",
-    "typecheck": "pnpm typecheck:deployment && pnpm build:packages && pnpm -r --sort --if-present typecheck",
+    "typecheck": "pnpm build:packages && pnpm typecheck:deployment && pnpm -r --sort --if-present typecheck",
     "typecheck:deployment": "tsc -p tsconfig.deployment.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
     "@oxlint/plugins": "1.96.0",
     "@railway/cli": "5.77.2",
+    "@shutter/admin-api": "workspace:*",
+    "@shutter/protocol": "workspace:*",
+    "@shutter/testkit": "workspace:*",
     "@types/node": "^26.6.11",
     "oxlint": "1.96.0",
     "railway": "3.20.3",

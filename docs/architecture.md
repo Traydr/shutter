@@ -90,6 +90,9 @@ result of each policy, resolver, capability, snapshot, job, route, and admin
 wire decision, and the Go tests assert every one. A recorded HTTP scenario,
 taken from the Node Control that preceded the Go one, is replayed against the
 Go Control and must be answered with the same statuses, headers, and bodies.
+The Node services are gone (ADR 0038), so that recording and the registry
+vectors taken with it are fixed, while the protocol fixtures are still
+generated.
 The Go parser for URLs accepts a strict subset of what the WHATWG parser
 accepts, so the Go services may refuse a locator or origin the Worker would
 allow and never the reverse.
@@ -612,14 +615,10 @@ Railpack and starts its built entrypoint with `node`, not through pnpm
 ([`research/railpack-images.md`](./research/railpack-images.md)).
 `apps/go` is a Go module, not a workspace package: it builds Control and both
 Executors from its own Dockerfiles and shares the protocol with the workspace
-only through generated fixtures and the recorded HTTP scenario. The workspace
-apps `control`, `executor-video`, and `executor-pdf` and the package
-`executor-runtime` are legacy: the Node services the Go ones replaced. They are
-not deployed and are not a rollback path (ADR 0037). `apps/control` stays
-because its tests generate the fixtures and the recorded scenario the Go
-Control is held to (ADR 0036).
+only through generated fixtures and the recorded HTTP scenario.
 Internal packages are `protocol` for Web-standard capability, URL, policy, and
-API contracts and `testkit` for cross-runtime fixtures and conformance helpers.
+API contracts, `admin-api` for the admin wire and its client, and `testkit` for
+cross-runtime fixtures and conformance helpers.
 The schema and its migrations live in the Go module and remain private to
 Control, because Executors claim through its authenticated API rather than
 connecting directly to Postgres.

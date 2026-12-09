@@ -64,9 +64,9 @@ type shared struct {
 	usageWrites sync.WaitGroup
 }
 
-// Postgres is the Space Registry on Postgres. It shares its tables, statements,
-// and sealed envelopes with the Node Control, so either can serve a database
-// the other wrote.
+// Postgres is the Space Registry on Postgres. It keeps the tables, statements,
+// and sealed envelopes of the Node Control it replaced, so it serves a
+// database that service wrote.
 //
 // # API tokens
 //

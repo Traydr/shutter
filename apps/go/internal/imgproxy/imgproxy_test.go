@@ -32,7 +32,7 @@ func endpoint(t *testing.T) Endpoint {
 	return parsed
 }
 
-// The expected URL is the one the Node Control's test pins (imgproxy.test.ts).
+// The expected URL is the one the Node Control's own test pinned.
 func TestBuildRequestLocksTheSignedWidthOnlyWebPRequestShape(t *testing.T) {
 	request, err := BuildRequest(Optimization{
 		SourceURL: "https://sources.example.com/private/test image.jpg?token=one",

@@ -14,8 +14,8 @@ import (
 )
 
 // wireFixtures is ../protocol/testdata/admin-wire.json, generated from
-// packages/admin-api by apps/control/src/go-port.test.ts. Its expected values
-// are TypeScript's answers.
+// packages/admin-api by test/go-port.test.ts. Its expected values are
+// TypeScript's answers.
 type wireFixtures struct {
 	Requests struct {
 		CreateSpace       []requestVector `json:"createSpace"`

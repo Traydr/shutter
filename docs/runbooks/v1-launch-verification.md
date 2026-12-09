@@ -10,7 +10,7 @@ data unless the disposable purge mode is explicitly confirmed.
    presence of `CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_CACHE_PURGE_TOKEN`.
 2. Deploy Control, then the video and PDF Executors, then imgproxy.
 3. Deploy Edge only after Control health and authenticated origin probes pass.
-4. Run `pnpm check`. The maintained Node and Worker integration tests cover
+4. Run `pnpm check` and `pnpm test:go`. The maintained Worker and Go tests cover
    route transitions, private fail-closed behavior, job recovery, repeated
    purge, and configuration invariants.
 5. Follow the live acceptance checklist in
