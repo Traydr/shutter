@@ -48,7 +48,7 @@ rather than showing up in review.
   `internal/parity/testdata/scenario.json` and
   `internal/registry/testdata/node-vectors.json`. Never edit either. The Go
   Control answers the recorded scenario with the same statuses, headers, and
-  bodies; a deliberate change to a response is named in `deliberateDeviations`
+  bodies. A deliberate change to a response is named in `deliberateDeviations`
   in `apps/go/internal/app/parity_test.go` with its reason and gets a Go test
   of its own.
 - The schema is the goose migrations in

@@ -52,8 +52,6 @@ export const EDGE_SERVING_GENERATION_HEADER = "x-shutter-edge-generation";
  */
 export const EDGE_REFRESH_REPORT_HEADER = "x-shutter-edge-report";
 
-export type EdgeRefreshReportDirective = "wanted" | "current";
-
 const GENERATION_HEADER_PATTERN = /^(?:0|[1-9]\d{0,15})$/u;
 
 export class EdgeConfigValidationError extends Error {

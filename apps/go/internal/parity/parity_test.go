@@ -20,7 +20,7 @@ import (
 // A toy service with the things a Control answer can carry that differ from
 // run to run: a request ID on every response, issued secrets, a clock, and
 // capabilities it verifies. The scenarios below are written by hand against
-// it, the way the recorder writes the real one against the Node Control.
+// it, the way the recorder wrote the real one against the Node Control.
 
 const (
 	uuidPattern  = "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"

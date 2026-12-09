@@ -2,8 +2,7 @@
 # and depend on: `pnpm test:go`, from the repository root. The checks run as
 # build steps, so an unchanged tree is a cache hit.
 FROM golang:1.27-trixie
-# postgresql-17 is the major version Control runs against and the one the
-# TypeScript suite starts.
+# postgresql-17 is the Postgres that trixie packages.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg poppler-data poppler-utils postgresql-17 \
  && rm -rf /var/lib/apt/lists/*
@@ -20,7 +19,7 @@ RUN go vet ./...
 # `postgres` while the tests stay root. It trusts local connections, listens on
 # loopback, and takes more connections than the default 100 because packages
 # test in parallel and each test database has its own pool. The cluster uses
-# C.UTF-8, which orders text by code point as the TypeScript suite's Postgres does.
+# C.UTF-8, which orders text by code point.
 RUN set -eu; \
     postgres=/usr/lib/postgresql/17/bin; \
     install --directory --owner=postgres --group=postgres /tmp/shutter-postgres; \

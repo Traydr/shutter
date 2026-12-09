@@ -7,7 +7,6 @@ export const SHUTTER_WIDTHS = [
 export const SHUTTER_PLACEHOLDER_WIDTH = 24 as const;
 export const SHUTTER_FORMAT = "webp" as const;
 export const MASTER_PREVIEW_QUALITY = 90 as const;
-export const MASTER_PREVIEW_MAX_DIMENSION = 1920 as const;
 
 export const CAPABILITY_MAX_BYTES = 8 * 1024;
 export const CAPABILITY_KEY_BYTES = 32;

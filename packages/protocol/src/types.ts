@@ -120,8 +120,6 @@ export interface PrivateSpacePolicy extends BaseSpacePolicy {
 
 export type SpacePolicy = PublicSpacePolicy | PrivateSpacePolicy;
 
-export type JobStatus = "pending" | "processing" | "ready" | "failed";
-
 export const FAILURE_ACTIONS = {
   source_expired: "renew_capability",
   attempts_exhausted: "retry",

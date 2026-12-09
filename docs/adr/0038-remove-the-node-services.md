@@ -24,8 +24,9 @@ error and completed every Preview Job they accepted.
 
 - **Protocol fixtures are still generated.** `control-port.json`,
   `executor-port.json`, and `admin-wire.json` depend only on
-  `@shutter/protocol`, `@shutter/testkit`, and `@shutter/admin-api`, which the
-  Worker, the client, the admin application, and the CLI still use. One test,
+  `@shutter/protocol`, `@shutter/testkit`, and `@shutter/admin-api`, which
+  between them the Worker, the client, the admin application, and the CLI
+  still use. One test,
   `test/go-port.test.ts`, writes all three and fails when one is stale. The
   TypeScript protocol stays the source of truth for the Go services.
 - **The recorded scenario and the registry vectors are frozen.**

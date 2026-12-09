@@ -854,8 +854,8 @@ func (log *statementLog) take() int {
 	return count
 }
 
-// The Node Control pins how many statements each route sends Postgres
-// (round-trips.test.ts). These are the ledger's share of those counts.
+// The Node Control pinned how many statements each route sent Postgres. These
+// are the ledger's share of those counts.
 func TestEachOperationSendsTheStatementsTheNodeLedgerSends(t *testing.T) {
 	target := dbtest.NewURL(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)

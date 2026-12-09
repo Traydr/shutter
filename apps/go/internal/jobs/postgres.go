@@ -36,9 +36,9 @@ func columnList(qualifier string) string {
 	return strings.Join(qualified, ", ")
 }
 
-// The statements are the ones the Node Control sends, so either implementation
-// can run against the same ledger and the partial indexes of migration 0005
-// serve both. Only the column lists are spelled out instead of `*`.
+// The statements are the ones the Node Control sent, which the partial indexes
+// on preview_jobs were built to serve. Only the column lists are spelled out
+// instead of `*`.
 var (
 	// A pending job past its deadline is over. For a capability job that is the
 	// capability running out (source_expired, resubmit with a fresh one); a
@@ -138,10 +138,9 @@ returning ` + columnList("jobs.")
 )
 
 // SourceLockKey is the text a source's advisory lock hashes: the JSON array of
-// the Space and Source ID exactly as JavaScript's JSON.stringify writes it, so
-// this Control and the Node Control exclude each other on the same source. The
-// escaping keeps a NUL out of the key and keeps two identity pairs from
-// colliding on one text.
+// the Space and Source ID exactly as JavaScript's JSON.stringify writes it,
+// which is the key the Node Control took. The escaping keeps a NUL out of the
+// key and keeps two identity pairs from colliding on one text.
 func SourceLockKey(spaceID string, sourceID string) string {
 	var out strings.Builder
 	out.WriteByte('[')
