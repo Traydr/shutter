@@ -13,13 +13,7 @@ type MediaClass = "image" | "video" | "pdf";
 type CacheOutcome = "edge-hit" | "origin";
 type ByteRangeOutcome = "none" | "edge-hit" | "origin" | "unsatisfied";
 type OriginFetchResult =
-  | "not-requested"
-  | "complete"
-  | "partial"
-  | "not-modified"
-  | "unsatisfied"
-  | "rejected"
-  | "failed";
+  "not-requested" | "complete" | "partial" | "not-modified" | "unsatisfied" | "rejected" | "failed";
 
 type SourceDeliveryIdentity = SourceDeliveryCacheIdentity;
 
@@ -72,8 +66,7 @@ function isContentLength(value: string): boolean {
 }
 
 type RequestedRange =
-  | { type: "from"; start: number; end?: number }
-  | { type: "suffix"; length: number };
+  { type: "from"; start: number; end?: number } | { type: "suffix"; length: number };
 
 type ResponseContentRange =
   | { type: "satisfied"; start: number; end: number; total?: number }

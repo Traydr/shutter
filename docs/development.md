@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node 26 (`>=26.0.0 <27`, pinned in `.node-version`)
+- Node 26 (`>=26.0.0 <27`, pinned to an exact release in `.node-version`)
 - pnpm 12 (pinned via `packageManager`)
 - A container runtime — Docker, OrbStack, or Podman — for `pnpm test:go` and
   for the [local Control](#the-admin-application) the admin application is
@@ -245,9 +245,12 @@ The favicons in `apps/go/internal/control/assets` are copies of the ones in
   Railway builds with Railpack, which reads the root `railpack.json`. Its pnpm
   version must equal `packageManager`: Railpack cannot read pnpm 12's lockfile,
   and without the pin a fresh service falls back to pnpm 9 and fails its
-  install. It starts its built entrypoint with `node` from the repository root,
-  never `pnpm … start`, so Node is PID 1 and receives SIGTERM itself. The
-  `start` scripts remain for local use. The reasoning and measurements are in
+  install. `.node-version` names an exact release because, given a range such
+  as `26`, Railpack installs the newest release that is at least 14 days old.
+  The admin application starts its built entrypoint with `node` from the
+  repository root, never `pnpm … start`, so Node is PID 1 and receives SIGTERM
+  itself. The `start` scripts remain for local use. The reasoning and
+  measurements are in
   [research/railpack-images.md](./research/railpack-images.md).
 - **Versioned protocol.** URLs and capabilities carry an explicit `v1`, so
   incompatible drift fails closed rather than degrading. Cross-consumer

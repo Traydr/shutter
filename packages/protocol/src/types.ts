@@ -3,10 +3,7 @@ import type { SHUTTER_FORMAT } from "./constants.js";
 export type RouteClass = "public" | "private";
 export type PreviewKind = "video" | "pdf";
 export type CapabilityPurpose =
-  | "image_source"
-  | "source_delivery"
-  | "master_preview"
-  | "preview_job";
+  "image_source" | "source_delivery" | "master_preview" | "preview_job";
 
 export interface CommonClaims {
   space_id: string;
@@ -38,10 +35,7 @@ export interface PreviewJobClaims extends CommonClaims {
 }
 
 export type SourceCapabilityClaims =
-  | ImageSourceClaims
-  | SourceDeliveryClaims
-  | MasterPreviewClaims
-  | PreviewJobClaims;
+  ImageSourceClaims | SourceDeliveryClaims | MasterPreviewClaims | PreviewJobClaims;
 
 export interface SourceOriginRule {
   origin: string;
@@ -96,9 +90,7 @@ export interface S3ResolverPolicy {
 }
 
 export type SourceResolverPolicy =
-  | UploadThingResolverPolicy
-  | TemplateResolverPolicy
-  | S3ResolverPolicy;
+  UploadThingResolverPolicy | TemplateResolverPolicy | S3ResolverPolicy;
 
 interface BaseSpacePolicy {
   id: string;
@@ -163,9 +155,7 @@ export type FailedJobRepresentation = {
 }[JobFailureCode];
 
 export type PreviewJobRepresentation =
-  | ActiveJobRepresentation
-  | ReadyJobRepresentation
-  | FailedJobRepresentation;
+  ActiveJobRepresentation | ReadyJobRepresentation | FailedJobRepresentation;
 
 export interface PreviewJobSubmission {
   sourceCapability: string;

@@ -29,8 +29,7 @@ const HOST_LABEL_PATTERN = /^[A-Za-z0-9_-]{1,63}$/u;
 const LITERAL_SEGMENT_PATTERN = /^(?!\.{1,2}$)[A-Za-z0-9._~-]+$/u;
 
 export type TemplatePart =
-  | { kind: "literal"; value: string }
-  | { kind: "placeholder"; name: string };
+  { kind: "literal"; value: string } | { kind: "placeholder"; name: string };
 
 export interface ParsedUrlTemplate {
   hostLabels: readonly TemplatePart[];

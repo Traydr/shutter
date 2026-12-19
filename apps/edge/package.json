@@ -15,16 +15,16 @@
   "dependencies": {
     "@shutter/assets": "workspace:*",
     "@shutter/protocol": "workspace:*",
-    "hono": "4.13.23",
+    "hono": "5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "1.72.1",
-    "@cloudflare/vitest-plugin": "1.10.3",
+    "@cloudflare/vite-plugin": "1.72.3",
+    "@cloudflare/vitest-plugin": "1.13.0",
     "@shutter/testkit": "workspace:*",
-    "typescript": "7.0.2",
-    "vite": "8.4.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2",
-    "wrangler": "4.171.0"
+    "wrangler": "4.176.0"
   }
 }
