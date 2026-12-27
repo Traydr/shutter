@@ -511,8 +511,10 @@ the locator in process memory for the attempt and never receives a capability
 key. Video credentials cannot claim PDF jobs and PDF credentials cannot claim
 video jobs.
 
-The v1 Master Preview contract is fixed: video captures the frame at one second
-with a first-decodable-frame fallback, PDF renders the first page, and the result
+The v1 Master Preview contract is fixed: video captures the
+most representative of 24 frames that are not near-black, looking from one
+second to eleven, with the one-second frame and then the first decodable frame
+as fallbacks (ADR 0012), PDF renders the first page, and the result
 is a composition-preserving quality-90 WebP whose longest edge is at most 1920
 pixels, never enlarged. Callers cannot select timestamps, pages, crop modes, or
 output formats.

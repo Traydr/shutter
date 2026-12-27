@@ -48,9 +48,33 @@ func proxyInputOptions() []string {
 	}
 }
 
-// seeks try the one-second frame first, then the first decodable frame for
-// anything that has none there.
-var seeks = [][]string{{"-ss", "1"}, {}}
+// brightFilter drops near-black frames, then keeps the most representative of
+// the next 24. YAVG is the mean luma of an 8-bit frame, where black is 16.
+// Frames are scaled first, because `thumbnail` holds all 24 in memory. The
+// leading `format` only admits opaque YUV: `signalstats` would flatten
+// transparency, so with automatic conversion off anything else fails here and
+// gets the plain one-second frame.
+const brightFilter = "format=yuv420p|yuvj420p|yuv422p|yuvj422p|yuv444p|yuvj444p" +
+	"|yuv420p10|yuv422p10|yuv444p10|yuv420p12|yuv422p12|yuv444p12," +
+	media.ScaleFilter + ",format=yuv420p,signalstats," +
+	"metadata=mode=select:key=lavfi.signalstats.YAVG:value=32:function=greater," +
+	"thumbnail=24"
+
+// pick is one way to choose the frame.
+type pick struct {
+	inputOptions []string
+	filter       string
+}
+
+// picks are tried in order until one yields a frame: a bright, representative
+// one from the ten seconds after the first, then the one-second frame for a
+// video that is dark throughout, then the first decodable frame for a clip too
+// short to have either.
+var picks = []pick{
+	{inputOptions: []string{"-noauto_conversion_filters", "-ss", "1", "-t", "10"}, filter: brightFilter},
+	{inputOptions: []string{"-ss", "1"}, filter: media.ScaleFilter},
+	{filter: media.ScaleFilter},
+}
 
 // Request names one video and where its preview work happens.
 type Request struct {
@@ -118,8 +142,8 @@ func ProcessPreview(ctx context.Context, request Request, dependencies Dependenc
 		outputPath:   request.OutputPath,
 		run:          dependencies.Run,
 	}
-	for _, seek := range seeks {
-		bytes, err := local.frame(ctx, seek)
+	for _, pick := range picks {
+		bytes, err := local.frame(ctx, pick)
 		if err != nil {
 			return executor.Preview{}, err
 		}
@@ -143,8 +167,8 @@ func captureThroughProxy(ctx context.Context, proxy *source.Proxy, outputPath st
 		outputPath:   outputPath,
 		run:          run,
 	}
-	for _, seek := range seeks {
-		bytes, err := streamed.frame(ctx, seek)
+	for _, pick := range picks {
+		bytes, err := streamed.frame(ctx, pick)
 		if err != nil {
 			return nil, err
 		}
@@ -166,15 +190,15 @@ func captureThroughProxy(ctx context.Context, proxy *source.Proxy, outputPath st
 }
 
 // frame runs one ffmpeg capture and returns the WebP, or nothing when ffmpeg
-// failed or wrote an empty file (a seek past the end of a short clip exits 0
-// with one). Aborts and spawn errors are returned.
-func (input capture) frame(ctx context.Context, seek []string) ([]byte, error) {
+// failed or wrote an empty file (a seek past the end of a short clip, or no
+// bright frame, exits 0 with one). Aborts and spawn errors are returned.
+func (input capture) frame(ctx context.Context, pick pick) ([]byte, error) {
 	arguments := []string{"-hide_banner", "-loglevel", "error"}
-	arguments = append(arguments, seek...)
+	arguments = append(arguments, pick.inputOptions...)
 	arguments = append(arguments, decoderOptions...)
 	arguments = append(arguments, "-format_whitelist", Formats)
 	arguments = append(arguments, input.inputOptions...)
-	arguments = append(arguments, "-i", input.location, "-frames:v", "1", "-vf", media.ScaleFilter)
+	arguments = append(arguments, "-i", input.location, "-frames:v", "1", "-vf", pick.filter)
 	arguments = append(arguments, media.EncoderOptions...)
 	arguments = append(arguments, "-y", input.outputPath)
 

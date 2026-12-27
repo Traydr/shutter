@@ -116,10 +116,12 @@ const (
 	fails
 )
 
-// ffmpegCall is the input ffmpeg was given and whether it was asked to seek to one second.
+// ffmpegCall is the input ffmpeg was given, whether it was asked to seek to one
+// second, and whether it was asked for a bright frame.
 type ffmpegCall struct {
 	input   string
 	seeking bool
+	bright  bool
 	args    []string
 }
 
@@ -135,7 +137,12 @@ type fakeFFmpeg struct {
 }
 
 func (fake *fakeFFmpeg) run(ctx context.Context, name string, args []string, _ media.Options) (string, error) {
-	call := ffmpegCall{input: args[slices.Index(args, "-i")+1], seeking: slices.Contains(args, "-ss"), args: args}
+	call := ffmpegCall{
+		input:   args[slices.Index(args, "-i")+1],
+		seeking: slices.Contains(args, "-ss"),
+		bright:  args[slices.Index(args, "-vf")+1] == brightFilter,
+		args:    args,
+	}
 	fake.mu.Lock()
 	fake.calls = append(fake.calls, call)
 	fake.mu.Unlock()
@@ -246,13 +253,18 @@ func TestProcessPreviewReadsOnlyTheRangesFFmpegAsksForThroughALoopbackProxy(t *t
 
 	want := []string{
 		"-hide_banner", "-loglevel", "error",
-		"-ss", "1",
+		"-noauto_conversion_filters", "-ss", "1", "-t", "10",
 		"-threads", "4", "-max_pixels", "33177600",
 		"-format_whitelist", "mov,matroska,avi,mpegts,flv,ogg,asf,mpeg",
 		"-protocol_whitelist", "http,tcp", "-multiple_requests", "1", "-rw_timeout", "150000000",
 		"-i", url,
 		"-frames:v", "1",
-		"-vf", "scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease",
+		"-vf", "format=yuv420p|yuvj420p|yuv422p|yuvj422p|yuv444p|yuvj444p" +
+			"|yuv420p10|yuv422p10|yuv444p10|yuv420p12|yuv422p12|yuv444p12," +
+			"scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease," +
+			"format=yuv420p,signalstats," +
+			"metadata=mode=select:key=lavfi.signalstats.YAVG:value=32:function=greater," +
+			"thumbnail=24",
 		"-c:v", "libwebp", "-quality", "90", "-compression_level", "4",
 		"-y", request.OutputPath,
 	}
@@ -317,6 +329,30 @@ func TestProcessPreviewFallsBackToADownloadWhenTheOriginStopsHonoringRanges(t *t
 	}
 }
 
+func TestProcessPreviewCapturesTheOneSecondFrameWhenNoneIsBright(t *testing.T) {
+	source := newOrigin(t, sourceBytes, nil)
+	capture := &fakeFFmpeg{decide: func(call ffmpegCall) result {
+		if call.bright {
+			return writesEmpty
+		}
+
+		return writesFrame
+	}}
+	request := paths(t)
+	request.Locator = source.URL + "/video.mp4"
+
+	preview, err := ProcessPreview(context.Background(), request, source.dependencies(capture.run))
+	if err != nil || preview.Width != 3 {
+		t.Fatalf("got %v", err)
+	}
+	if got := capture.inputs(request.InputPath); !slices.Equal(got, []bool{false, false}) {
+		t.Fatalf("ffmpeg read locally: %v", got)
+	}
+	if second := capture.calls[1]; second.bright || !second.seeking {
+		t.Fatalf("the second capture was not the plain one-second frame: %q", second.args)
+	}
+}
+
 func TestProcessPreviewCapturesTheFirstFrameOfAClipShorterThanTheSeek(t *testing.T) {
 	source := newOrigin(t, sourceBytes, nil)
 	capture := &fakeFFmpeg{decide: func(call ffmpegCall) result {
@@ -333,11 +369,11 @@ func TestProcessPreviewCapturesTheFirstFrameOfAClipShorterThanTheSeek(t *testing
 	if err != nil || preview.Width != 3 {
 		t.Fatalf("got %v", err)
 	}
-	if got := capture.inputs(request.InputPath); !slices.Equal(got, []bool{false, false}) {
+	if got := capture.inputs(request.InputPath); !slices.Equal(got, []bool{false, false, false}) {
 		t.Fatalf("ffmpeg read locally: %v", got)
 	}
-	if capture.calls[0].seeking == capture.calls[1].seeking {
-		t.Fatal("the second capture did not drop the seek")
+	if capture.calls[2].seeking {
+		t.Fatal("the last capture did not drop the seek")
 	}
 }
 
@@ -350,7 +386,7 @@ func TestProcessPreviewFailsAsCorruptOnlyOnceADownloadedCopyHasNoFrame(t *testin
 
 		_, err := ProcessPreview(context.Background(), request, source.dependencies(capture.run))
 		wantFailure(t, err, protocol.FailureSourceCorrupt, false)
-		if got := capture.inputs(request.InputPath); !slices.Equal(got, []bool{false, false, true, true}) {
+		if got := capture.inputs(request.InputPath); !slices.Equal(got, []bool{false, false, false, true, true, true}) {
 			t.Fatalf("%s: ffmpeg read locally: %v", name, got)
 		}
 	}
@@ -372,7 +408,7 @@ func TestProcessPreviewDownloadsWhenFFmpegFindsNoFrameThroughTheProxy(t *testing
 	if err != nil || preview.Width != 3 {
 		t.Fatalf("got %v", err)
 	}
-	if got := capture.inputs(request.InputPath); !slices.Equal(got, []bool{false, false, true}) {
+	if got := capture.inputs(request.InputPath); !slices.Equal(got, []bool{false, false, false, true}) {
 		t.Fatalf("ffmpeg read locally: %v", got)
 	}
 }
@@ -485,6 +521,13 @@ func TestProcessPreviewStopsWithTheAttemptsReasonAndClosesTheProxy(t *testing.T)
 // clip encodes a test pattern with the real ffmpeg, or skips when there is none.
 func clip(t *testing.T, size string, seconds string) []byte {
 	t.Helper()
+
+	return encode(t, fmt.Sprintf("testsrc2=size=%s:rate=25:duration=%s", size, seconds), "-c:v", "mpeg4", "-q:v", "4")
+}
+
+// encode encodes what a lavfi graph draws with the real ffmpeg, or skips when there is none.
+func encode(t *testing.T, graph string, encoder ...string) []byte {
+	t.Helper()
 	if _, err := exec.LookPath("ffmpeg"); err != nil {
 		if os.Getenv("SHUTTER_REQUIRE_MEDIA_TOOLS") != "" {
 			t.Fatal("ffmpeg is required but not installed")
@@ -492,10 +535,10 @@ func clip(t *testing.T, size string, seconds string) []byte {
 		t.Skip("ffmpeg is not installed")
 	}
 
-	path := filepath.Join(t.TempDir(), "clip.mp4")
-	output, err := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error",
-		"-f", "lavfi", "-i", fmt.Sprintf("testsrc2=size=%s:rate=25:duration=%s", size, seconds),
-		"-c:v", "mpeg4", "-q:v", "4", "-movflags", "+faststart", "-y", path).CombinedOutput()
+	path := filepath.Join(t.TempDir(), "clip.mov")
+	arguments := append([]string{"-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", graph}, encoder...)
+	arguments = append(arguments, "-movflags", "+faststart", "-y", path)
+	output, err := exec.Command("ffmpeg", arguments...).CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v: %s", err, output)
 	}
@@ -550,6 +593,71 @@ func TestRealFFmpegCapturesTheFirstFrameOfAClipShorterThanOneSecond(t *testing.T
 	preview, err := ProcessPreview(context.Background(), request, source.dependencies(media.Run))
 	if err != nil || preview.Width != 320 || preview.Height != 240 {
 		t.Fatalf("got %dx%d, %v", preview.Width, preview.Height, err)
+	}
+}
+
+// luma is the mean brightness of an image: 0 is black, 255 is white.
+func luma(t *testing.T, image []byte) byte {
+	t.Helper()
+	command := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-f", "webp_pipe", "-i", "pipe:0",
+		"-vf", "scale=1:1:flags=area", "-pix_fmt", "gray", "-f", "rawvideo", "pipe:1")
+	command.Stdin = bytes.NewReader(image)
+	pixel, err := command.Output()
+	if err != nil || len(pixel) != 1 {
+		t.Fatalf("read %d pixels, %v", len(pixel), err)
+	}
+
+	return pixel[0]
+}
+
+func TestRealFFmpegSkipsADarkIntro(t *testing.T) {
+	const intro = "testsrc2=size=320x240:rate=25:duration=6,fade=in:start_time=3:duration=0.2"
+	for name, encoder := range map[string][]string{
+		"8-bit":  {"-c:v", "mpeg4", "-q:v", "4"},
+		"10-bit": {"-c:v", "prores_ks", "-pix_fmt", "yuv422p10le"},
+	} {
+		source := newOrigin(t, encode(t, intro, encoder...), nil)
+		request := paths(t)
+		request.Locator = source.URL + "/clip.mov"
+
+		preview, err := ProcessPreview(context.Background(), request, source.dependencies(media.Run))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := luma(t, preview.Bytes); got < 60 {
+			t.Fatalf("%s: captured a dark frame, luma %d", name, got)
+		}
+	}
+}
+
+func TestRealFFmpegStillCapturesAVideoThatIsDarkThroughout(t *testing.T) {
+	encoded := encode(t, "color=black:size=320x240:rate=25:duration=3", "-c:v", "mpeg4")
+	source := newOrigin(t, encoded, nil)
+	request := paths(t)
+	request.Locator = source.URL + "/clip.mov"
+
+	preview, err := ProcessPreview(context.Background(), request, source.dependencies(media.Run))
+	if err != nil || preview.Width != 320 || preview.Height != 240 {
+		t.Fatalf("got %dx%d, %v", preview.Width, preview.Height, err)
+	}
+	if got := luma(t, preview.Bytes); got > 20 {
+		t.Fatalf("captured luma %d from a black video", got)
+	}
+}
+
+func TestRealFFmpegKeepsTheTransparencyOfAVideo(t *testing.T) {
+	encoded := encode(t, "testsrc2=size=320x240:rate=25:duration=3,format=argb,colorchannelmixer=aa=0.5",
+		"-c:v", "qtrle", "-pix_fmt", "argb")
+	source := newOrigin(t, encoded, nil)
+	request := paths(t)
+	request.Locator = source.URL + "/clip.mov"
+
+	preview, err := ProcessPreview(context.Background(), request, source.dependencies(media.Run))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(preview.Bytes, []byte("ALPH")) {
+		t.Fatal("the preview has no alpha channel")
 	}
 }
 
