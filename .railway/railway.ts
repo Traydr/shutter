@@ -79,7 +79,7 @@ export function buildRailwayProject(environment: NodeJS.ProcessEnv) {
   // presigns those R2 reads itself. The renderer of untrusted images therefore
   // holds no Media Store credential.
   const Imgproxy = service("Shutter-Imgproxy", {
-    source: image("ghcr.io/imgproxy/imgproxy:v4.0.17", {
+    source: image("ghcr.io/imgproxy/imgproxy:v4.0.28", {
       autoUpdates: { type: "disabled" },
     }),
     replicas: { [input.railwayRegion]: 1 },
